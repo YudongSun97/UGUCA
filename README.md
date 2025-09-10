@@ -65,6 +65,6 @@ You may run an example simulation by following these steps
 Detailed information can be found in the [online documentation](https://uguca.gitlab.io/uguca/)
 
 
-### 👉 Where to contribute
+## 👉 Where to contribute
 
 Development, issues, and releases are managed on [**gitlab.com/uguca/uguca**](https://gitlab.com/uguca/uguca). Please use that repository to open issues or submit merge requests.
