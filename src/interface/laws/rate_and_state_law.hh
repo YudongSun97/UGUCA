@@ -84,7 +84,8 @@ public:
   
 protected:
   virtual void computeTheta(NodalField & target,
-			    NodalField & delta_dot);
+			    NodalField & delta_dot,
+          unsigned int ts_factor = 1);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */

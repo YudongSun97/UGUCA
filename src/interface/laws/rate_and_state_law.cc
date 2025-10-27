@@ -180,8 +180,9 @@ void RateAndStateLaw::computeCohesiveForces(NodalField & cohesion,
   // pass true to compute slip rate only in shear directions vectorially
   gap_velo.computeNorm(this->V, 1);
 
-  // compute theta
-  this->computeTheta(predicting ? this->theta_pc : this->theta, this->V);
+  // compute theta (pass ts_factor so state evolution uses the
+  // effective physical timestep = interface->getTimeStep() * ts_factor)
+  this->computeTheta(predicting ? this->theta_pc : this->theta, this->V, ts_factor);
   NodalField * _theta = predicting ? &(this->theta_pc) : &(this->theta);
 
   // solve tau_coh using Newton-Raphson
@@ -246,7 +247,8 @@ void RateAndStateLaw::computeCohesiveForces(NodalField & cohesion,
 
 /* -------------------------------------------------------------------------- */
 void RateAndStateLaw::computeTheta(NodalField & target,
-				   NodalField & delta_dot) {
+				   NodalField & delta_dot,
+          unsigned int ts_factor) {
 
   double dt = this->interface->getTimeStep();
 
@@ -257,7 +259,7 @@ void RateAndStateLaw::computeTheta(NodalField & target,
         v_i = std::isfinite(v_i) ?
           std::max(v_i, this->Vguard) : this->Vguard;
         // assuming constant v within time step:
-        double D = exp(-v_i * dt / this->Dc(i));
+        double D = exp(-v_i * dt * ts_factor / this->Dc(i));
         target(i) = this->theta(i) * D + this->Dc(i) / v_i * (1.0 - D);
         // assuming constant d(theta)/dt within time step:
         // target(i) = this->theta(i) + (1 - v_i * this->theta(i) / this->Dc(i)) * dt;
@@ -270,7 +272,7 @@ void RateAndStateLaw::computeTheta(NodalField & target,
         v_i = std::isfinite(v_i) ?
           std::max(v_i, this->Vguard) : this->Vguard;
         // assuming constant v within time step:
-        double D = exp(-v_i * dt / this->Dc(i));
+        double D = exp(-v_i * dt * ts_factor / this->Dc(i));
         target(i) = this->Dc(i) / v_i * pow(v_i * this->theta(i) / this->Dc(i), D);
         // assuming constant d(theta)/dt within time step:
         // double D = v_i * this->theta(i) / this->Dc(i);
@@ -287,7 +289,7 @@ void RateAndStateLaw::computeTheta(NodalField & target,
             fw + (f_LV_i - fw) / std::pow(1 + std::pow(v_i / this->Vw(i), 8.0), 0.125);
         double theta_ss_i = this->a(i) * std::log(2.0 * V0 / v_i *
 						  std::sinh(f_ss_i / this->a(i)));
-        double D = exp(-v_i * dt / this->Dc(i));
+        double D = exp(-v_i * dt * ts_factor / this->Dc(i));
         target(i) = D * this->theta(i) + (1.0 - D) * theta_ss_i;
       }
       break;
