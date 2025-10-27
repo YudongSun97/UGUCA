@@ -241,7 +241,7 @@ int main(int argc, char *argv[]) {
         // plate rate
         double x = std::abs(coords(i, _x) - length_x / domain_factor);
         if (x > Wf) {
-          velo_top(i, _z) = V_p;
+          velo_top(i, _z) = V_p/2.0;
         }
         // free surface
         u_top(nb_nodes_x - i, _z) = u_top(i, _z);
