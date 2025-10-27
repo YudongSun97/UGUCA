@@ -32,6 +32,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <climits>
+
 #include <cassert>
 #include <fstream>
 #include <iomanip>
@@ -56,10 +58,10 @@ int main(int argc, char *argv[]) {
 
   double domain_factor = 2.0;
 
-  double duration = 1e10;//94608000000; // 3000 years
-  double dump_int = 100000;
+  double duration = 946080000; // 94608000000s = 3000 years, hence 946080000 = 30 years
+  double dump_int = 1000;
 
-  unsigned nb_nodes_x = 4000;  // 50e3 * 2 / 25 = 4000
+  unsigned nb_nodes_x = 4000;  // 50e3 * 2 / 250 = 400
   double time_step_factor = 0.35;
 
   unsigned n_pc = 0;
@@ -115,12 +117,20 @@ int main(int argc, char *argv[]) {
   double V0 = 1.0e-6;
   double f0 = 0.6;
 
+  // Essential material parameters
+  double mu = Cs * Cs * rho;
+  double lambda = Cp * Cp * rho - 2.0 * mu;
+  double nu = 0.5 * (lambda / (lambda + mu));
+  double E = mu * (3.0 * lambda + 2.0 * mu) / (lambda + mu);
+  double eta = mu / (2.0 * Cs);
+  if (world_rank == 0)  printf("E=%g\nnu=%g\n", E, nu);
+
   // initial conditions
   double sigma_n = 50.0e6;
   double V_init = 1.0e-9;
   double V_p = 1.0e-9;
-  double tau0 = sigma_n * a_max * std::asinh(V_init / 2.0 / V0 * std::exp((f0+b0*std::log(V0/V_init))/a_max));
-  double theta_init = Dc / V0 * std::exp(a_max / b0 * std::log(2.0 * V0 / V_init * std::sinh(tau0 / a_max / sigma_n) - f0 / b0));
+  double tau0 = ((sigma_n * a_max) * std::asinh((V_init / 2.0 / V0) * std::exp((f0+(b0*std::log(V0/V_init)))/a_max))) + (eta * V_init);
+  double theta_init = (Dc / V0) * std::exp((a0 / b0) * std::log((2.0 * V0 / V_init) * std::sinh((tau0 - (eta * V_init)) / a0 / sigma_n) - (f0 / b0)));
   double H = 15e3;
   double h = 3e3;
   double Wf = 40e3;
@@ -131,16 +141,10 @@ int main(int argc, char *argv[]) {
 
   // constitutive interface law
   RateAndStateLaw law(mesh, a_max, b0, Dc, V0, f0, theta_init,
-                      RateAndStateLaw::EvolutionLaw::AgingLaw, n_pc > 0, 0.0, _z);
+                      RateAndStateLaw::EvolutionLaw::AgingLaw, n_pc > 0, 0.0, _z); // V-p does not work? no convergence.
   NodalField & theta = law.getTheta();
   NodalField & a = law.getA();
   NodalField & b = law.getB();
-
-  double mu = Cs * Cs * rho;
-  double lambda = Cp * Cp * rho - 2.0 * mu;
-  double nu = 0.5 * (lambda / (lambda + mu));
-  double E = mu * (3.0 * lambda + 2.0 * mu) / (lambda + mu);
-  if (world_rank == 0)  printf("E=%g\nnu=%g\n", E, nu);
 
   Material mat = Material(E,nu,rho);
   mat.readPrecomputedKernels();
@@ -169,7 +173,7 @@ int main(int argc, char *argv[]) {
   // init velocity
   HalfSpace& top = interface.getTop();
   NodalField& velo_top = top.getVelo();
-  velo_top.setAllValuesTo(V_init / 2, _z);
+  velo_top.setAllValuesTo(V_init/2.0, _z);
 
   const TwoDVector &  coords = mesh.getLocalCoords();
 
@@ -184,13 +188,13 @@ int main(int argc, char *argv[]) {
       a(i) = a_max;
     }
     // init theta
-    theta(i) = Dc / V0 * std::exp(a(i) / b(i) * std::log(2.0 * V0 / V_init * std::sinh(tau0 / a(i) / sigma_n)) - f0 / b(i));
+    theta(i) = (Dc / V0) * std::exp((a(i) / b(i)) * std::log((2.0 * V0 / V_init) * std::sinh((tau0 - (eta * V_init)) / a(i) / sigma_n)) - (f0 / b(i)));
   }
 
   // time step
   double time_step = time_step_factor * interface.getStableTimeStep();
   interface.setTimeStep(time_step);
-  unsigned long nb_time_steps = std::ceil(duration / time_step);
+  unsigned long long nb_time_steps = std::ceil(duration / time_step);
   // init interface
   interface.initPredictorCorrector(n_pc);
   law.init();
@@ -226,7 +230,7 @@ int main(int argc, char *argv[]) {
   interface.registerDumpField("b");
 
   interface.dump(0, 0);
-  unsigned s_dump = dump_int / time_step + 1;
+  unsigned long long s_dump = (unsigned long long)(dump_int / time_step) + 1ULL;
   NodalField xi(mesh, {(_x)}, "xi");
   double gamma = M_PI_4;
   double _h = length_x / nb_nodes_x;
@@ -250,12 +254,17 @@ int main(int argc, char *argv[]) {
   if (world_rank == mesh.getRoot())
     std::cout << "simulation start..." << std::endl;
 
-  // time stepping
-  for (unsigned long s = 1; s <= nb_time_steps; ++s) {
-    if (world_rank == mesh.getRoot()) {
-      std::cout << "s=" << s << "/" << nb_time_steps << "\r";
-      std::cout.flush();
-    }
+  // time stepping (adaptive integer ts_factor per iteration)
+  unsigned long long s = 1ULL;
+  double elapsed_time = 0.0;
+  // smoothing state: current integer multiplier (start at 1)
+  unsigned long long current_factor = 1ULL;
+  // run until we reach the requested duration (this avoids precomputing nb_time_steps)
+  while (elapsed_time < duration) {
+    // if (world_rank == mesh.getRoot()) {
+    //   std::cout << "s=" << s << " (t=" << elapsed_time << ")\r";
+    //   std::cout.flush();
+    // }
 
     if (world_rank == mesh.getRoot()) {
       // only works with SimpleMesh
@@ -264,18 +273,23 @@ int main(int argc, char *argv[]) {
         // plate rate
         double x = std::abs(coords(i, _x) - length_x / domain_factor);
         if (x > Wf) {
-          velo_top(nb_nodes_x - i, _z) = V_p;
+          velo_top(i, _z) = V_p/2.0;
         }
         // free surface
-        u_top(i, _z) = -u_top(nb_nodes_x - i, _z);
-        velo_top(i, _z) = -velo_top(nb_nodes_x - i, _z);
+        u_top(nb_nodes_x - i, _z) = u_top(i, _z);
+        velo_top(nb_nodes_x - i, _z) = velo_top(i, _z);
       }
     }
 
-    // find best time step for now
-    double current_time_step =  std::numeric_limits<double>::max();
-    for (int i=0;i<mesh.getNbLocalNodes(); ++i) {
-      double cts = std::abs(xi(i) * Dc / (2.0 * velo_top(i, 2)));
+    // compute a slip-rate-based suggested dt (same heuristic as before)
+    double current_time_step = std::numeric_limits<double>::max();
+    double local_vmax = 0.0;
+    for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
+      double vi = std::abs(velo_top(i, 2));
+      // track local maximum slip-rate for diagnostics
+      if (vi > local_vmax) local_vmax = vi;
+      // if velocity is extremely small, treat as a very large suggested dt
+      double cts = (vi > 0.0) ? std::abs(xi(i) * Dc / (2.0 * vi)) : std::numeric_limits<double>::max();
       current_time_step = std::min(current_time_step, cts);
     }
     double current_time_step_pp = time_step;
@@ -283,17 +297,60 @@ int main(int argc, char *argv[]) {
                                                     &current_time_step_pp,
                                                     1,
                                                     MPI_MIN);
-    
-    unsigned ts_factor = (unsigned)std::max(std::floor(current_time_step_pp / time_step), 1.0);
-    s += (unsigned)ts_factor - 1;
+    // gather global vmax for reporting
+    double global_vmax = 0.0;
+    StaticCommunicatorMPI::getInstance()->allReduce(&local_vmax, &global_vmax, 1, MPI_MAX);
 
-    // time integration
+    // choose integer multiplier (larger when velocities are small)
+    unsigned long long goal_factor_ull = (unsigned long long) std::max(std::floor(current_time_step_pp / time_step), 1.0);
+
+    // smooth changes: allow at most 2x increase or 2x decrease per iteration
+    unsigned long long next_factor = current_factor;
+    if (goal_factor_ull > current_factor) {
+      // increase but cap at 2x
+      unsigned long long doubled = current_factor * 2ULL;
+      next_factor = (goal_factor_ull > doubled) ? doubled : goal_factor_ull;
+    } else if (goal_factor_ull < current_factor) {
+      // decrease but cap at half
+      unsigned long long halved = current_factor / 2ULL;
+      next_factor = (goal_factor_ull < halved) ? halved : goal_factor_ull;
+    }
+
+    // ensure at least 1 and not exceeding UINT_MAX for the uint interface
+    if (next_factor < 1ULL) next_factor = 1ULL;
+    unsigned ts_factor = (unsigned) std::min(next_factor, (unsigned long long)UINT_MAX);
+    // update smoothing state
+    current_factor = next_factor;
+
+    // time integration: advance by ts_factor base-steps
     interface.advanceTimeStep(SolverMethod::_quasi_dynamic, ts_factor);
 
-    // dump
+    // advance counters
+    elapsed_time += (double)ts_factor * time_step;
+    // use s as a global step counter consistent with original code (s increments by the number of base steps taken)
+    s += ts_factor;
+
+    // print a concise progress line including velocity & dt info
     if (world_rank == mesh.getRoot()) {
-      interface.dump(s, s * time_step);
+      double dt_this_step = (double)ts_factor * time_step;
+      std::cout << "t=" << std::setw(10) << std::fixed << std::setprecision(4) << elapsed_time
+        << " / " << std::setw(10) << duration
+        << "  dt_base=" << std::setw(8) << time_step
+        << "  ts_factor=" << std::setw(4) << ts_factor
+        << "(goal=" << std::setw(6) << goal_factor_ull << ",cur=" << std::setw(6) << current_factor << ")"
+        << "  dt_step=" << std::setw(10) << dt_this_step
+        << "  vmax=" << std::scientific << std::setprecision(2) << global_vmax
+        << "      \r" << std::flush;
+
+      interface.dump(s, elapsed_time);
     }
+  }
+
+  // final summary
+  if (world_rank == mesh.getRoot()) {
+    std::cout << std::endl;
+    std::cout << "Run complete: elapsed_time=" << elapsed_time << " s, duration=" << duration << " s" << std::endl;
+    std::cout << "Base dt=" << time_step << ", final s=" << s << std::endl;
   }
 
   StaticCommunicatorMPI::getInstance()->finalize();

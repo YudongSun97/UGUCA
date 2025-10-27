@@ -1,1 +1,1 @@
-mpirun ./BP1-FD
+mpirun ./BP1-QD
