@@ -366,7 +366,7 @@ void BaseIO::read(std::fstream * load_file,
 }
 
 /* -------------------------------------------------------------------------- */
-void BaseIO::dump(unsigned int, double) {
+void BaseIO::dump(unsigned long long, double) {
 
   if (!this->initiated) return;
 
@@ -386,7 +386,7 @@ void BaseIO::dump(unsigned int, double) {
 }
 
 /* -------------------------------------------------------------------------- */
-void BaseIO::load(unsigned int) {
+void BaseIO::load(unsigned long long) {
 
   if (!this->initiated) return;
 

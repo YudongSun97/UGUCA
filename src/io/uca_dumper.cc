@@ -263,7 +263,7 @@ void Dumper::registerDumpFields(const std::string & field_names,
 }
 
 /* -------------------------------------------------------------------------- */
-void Dumper::dump(unsigned int step, double time) {
+void Dumper::dump(unsigned long long step, double time) {
 
   BaseIO::dump(step,time);
   
