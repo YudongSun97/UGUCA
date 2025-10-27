@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
   double duration = 47304000000; // 1500 years
   double dump_int = 1;
 
-  unsigned nb_nodes_x = 4000;  // 50e3 * 2 / 25 = 4000
+  unsigned nb_nodes_x = 400; // 50e3 * 2 / 250 = 400
   double time_step_factor = 0.35;
 
   unsigned n_pc = 1;
@@ -190,15 +190,14 @@ int main(int argc, char *argv[]) {
   // time step
   double time_step = time_step_factor * interface.getStableTimeStep();
   interface.setTimeStep(time_step);
-  unsigned nb_time_steps = std::ceil(duration / time_step);
+  unsigned long long nb_time_steps = std::ceil(duration / time_step);
   // init interface
   interface.initPredictorCorrector(n_pc);
   law.init();
   interface.init(true);
   // ---------------------------------------------------------------------------
   // dumping
-  if (world_rank == 0) std::cout << "dump int = " << dump_int << std::endl;
-
+  
   std::ostringstream bname_out;
   bname_out << std::fixed << std::setprecision(2)
             << "BP1-FD_N" << nb_nodes_x
@@ -222,14 +221,14 @@ int main(int argc, char *argv[]) {
   interface.registerDumpField("b");
 
   interface.dump(0, 0);
-  unsigned s_dump = dump_int / time_step + 1;
+  unsigned long long s_dump = dump_int / time_step + 1;
 
   NodalField &u_top = top.getDisp();
 
   if (world_rank == 0) std::cout << "simulation start..." << std::endl;
 
   // time stepping
-  for (unsigned s = 1; s <= nb_time_steps; ++s) {
+  for (unsigned long long s = 1; s <= nb_time_steps; ++s) {
     if (world_rank == 0) {
       std::cout << "s=" << s << "/" << nb_time_steps << "\r";
       std::cout.flush();

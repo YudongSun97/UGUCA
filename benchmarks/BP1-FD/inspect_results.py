@@ -104,6 +104,8 @@ def compare_station(full_path, bname, x_interest):
   t = np.fromfile('%s.time' % full_path, sep=' ')
   t = t[1:-10:2]
   nt = len(t)
+  t_max_uguca = t[-1]
+  print('t_max_uguca=%.2f, nt=%d' % (t_max_uguca, nt))
   delta = read_data('%s-DataFiles/top_disp.out' % full_path, nb_nodes_x, 1, nt, idx_x, 0) * 2
   delta = delta[:, 0]
   delta_dot = read_data('%s-DataFiles/top_velo.out' % full_path, nb_nodes_x, 1, nt, idx_x, 0) * 2
@@ -117,8 +119,8 @@ def compare_station(full_path, bname, x_interest):
                                  \usepackage{sfmath}
                                  \sisetup{detect-family = true}
                                  \usepackage{amsmath}''',
-      'font.family': 'sans-serif',
-      'font.sans-serif': ['Helvetica']
+      # 'font.family': 'sans-serif',
+      # 'font.sans-serif': ['Helvetica']
   }
   plt.rcParams.update(params)
   fig = plt.figure()
@@ -146,12 +148,20 @@ def compare_station(full_path, bname, x_interest):
   for ref in refs:
     author = ref.split('/')[-1].split('.')[0]
     data = read_scec(ref)
-    ax1.plot(data['time'], data['delta_x'], '--', label=author, linewidth=1)
+    t_data = data['time']
+    t_index_data = np.searchsorted(t_data, t_max_uguca) #np.argmax(t_data > t_max_uguca)
+    if t_index_data == 0:
+      continue
+    for key in data:
+      data[key] = data[key][:t_index_data] if t_index_data > 0 else np.array([])
+    print('t_max_%s=%.2f, nt=%d' % (author, data['time'][-1], len(data['time'])))
+    
+    ax1.plot(data['time'], data['delta_x'], '-o', label=author, linewidth=1)
     ax2.semilogy(data['time'], 10 ** data['delta_dot_x'],
-             '--', label=author, linewidth=1)
-    ax3.plot(data['time'], data['tau_x'], '--', label=author, linewidth=1)
+             '-o', label=author, linewidth=1)
+    ax3.plot(data['time'], data['tau_x'], '-o', label=author, linewidth=1)
     ax4.semilogy(data['time'], 10 ** data['log_theta'],
-                 '--', label=author, linewidth=1)
+                 '-o', label=author, linewidth=1)
 
   ax2.legend(loc='upper right', ncol=1, fontsize=7)
   plt.savefig('%s_dp%03d.pdf' %(bname, x_interest / 100))
