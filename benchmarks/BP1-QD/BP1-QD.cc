@@ -54,17 +54,17 @@ int main(int argc, char *argv[]) {
   // ---------------------------------------------------------------------------
   // default parameters
 
-  double length_x_rpt = 50e3;
+  double length_x_rpt = 160e3; // essentially 2 times the size of fault zone (40 km) is reserved for slip-rate imposed region
 
-  double domain_factor = 2.0;
+  double domain_factor = 2.0; // 2x for the free-surface mirroring
 
-  double duration = 946080000; // 94608000000s = 3000 years, hence 946080000 = 30 years
-  double dump_int = 1000;
+  double duration = 94608000000; // 94608000000s = 3000 years, hence 946080000 = 30 years
+  double dump_int = 4; // matches the range of amount of dumps the other references have approximately
 
-  unsigned nb_nodes_x = 4000;  // 50e3 * 2 / 250 = 400
+  unsigned nb_nodes_x = length_x_rpt * domain_factor / 25; // the recommended resolution is 25 m
   double time_step_factor = 0.35;
 
-  unsigned n_pc = 0;
+  unsigned n_pc = 0; // does not work with predictor-corrector, and is also unnecessary for quasi-dynamic
 
   // ---------------------------------------------------------------------------
   // argument processing
@@ -141,7 +141,7 @@ int main(int argc, char *argv[]) {
 
   // constitutive interface law
   RateAndStateLaw law(mesh, a_max, b0, Dc, V0, f0, theta_init,
-                      RateAndStateLaw::EvolutionLaw::AgingLaw, n_pc > 0, 0.0, _z); // V-p does not work? no convergence.
+                      RateAndStateLaw::EvolutionLaw::AgingLaw, n_pc > 0, 0.0, _z);
   NodalField & theta = law.getTheta();
   NodalField & a = law.getA();
   NodalField & b = law.getB();
@@ -194,7 +194,6 @@ int main(int argc, char *argv[]) {
   // time step
   double time_step = time_step_factor * interface.getStableTimeStep();
   interface.setTimeStep(time_step);
-  unsigned long long nb_time_steps = std::ceil(duration / time_step);
   // init interface
   interface.initPredictorCorrector(n_pc);
   law.init();
@@ -230,7 +229,7 @@ int main(int argc, char *argv[]) {
   interface.registerDumpField("b");
 
   interface.dump(0, 0);
-  unsigned long long s_dump = (unsigned long long)(dump_int / time_step) + 1ULL;
+
   NodalField xi(mesh, {(_x)}, "xi");
   double gamma = M_PI_4;
   double _h = length_x / nb_nodes_x;
@@ -257,27 +256,27 @@ int main(int argc, char *argv[]) {
   // time stepping (adaptive integer ts_factor per iteration)
   unsigned long long s = 1ULL;
   double elapsed_time = 0.0;
+  unsigned dump_count = 0;
+
   // smoothing state: current integer multiplier (start at 1)
   unsigned long long current_factor = 1ULL;
-  // run until we reach the requested duration (this avoids precomputing nb_time_steps)
-  while (elapsed_time < duration) {
-    // if (world_rank == mesh.getRoot()) {
-    //   std::cout << "s=" << s << " (t=" << elapsed_time << ")\r";
-    //   std::cout.flush();
-    // }
 
+  // time stepping loop
+  while (elapsed_time < duration) {
+
+    // boundary conditions and free-surface mirroring
     if (world_rank == mesh.getRoot()) {
       // only works with SimpleMesh
       int nb_nodes_x = mesh.getNbGlobalNodes(0);
-      for (int i = 1; i < nb_nodes_x / 2; ++i) {
+      for (int i = 0; i < nb_nodes_x / 2; ++i) {
         // plate rate
         double x = std::abs(coords(i, _x) - length_x / domain_factor);
-        if (x > Wf) {
+        if (x >= Wf) {
           velo_top(i, _z) = V_p/2.0;
         }
         // free surface
-        u_top(nb_nodes_x - i, _z) = u_top(i, _z);
-        velo_top(nb_nodes_x - i, _z) = velo_top(i, _z);
+        u_top(nb_nodes_x - i - 1, _z) = u_top(i, _z);
+        velo_top(nb_nodes_x - i - 1, _z) = velo_top(i, _z);
       }
     }
 
@@ -327,7 +326,6 @@ int main(int argc, char *argv[]) {
 
     // advance counters
     elapsed_time += (double)ts_factor * time_step;
-    // use s as a global step counter consistent with original code (s increments by the number of base steps taken)
     s += ts_factor;
 
     // print a concise progress line including velocity & dt info
@@ -337,12 +335,14 @@ int main(int argc, char *argv[]) {
         << " / " << std::setw(10) << duration
         << "  dt_base=" << std::setw(8) << time_step
         << "  ts_factor=" << std::setw(4) << ts_factor
-        << "(goal=" << std::setw(6) << goal_factor_ull << ",cur=" << std::setw(6) << current_factor << ")"
         << "  dt_step=" << std::setw(10) << dt_this_step
         << "  vmax=" << std::scientific << std::setprecision(2) << global_vmax
         << "      \r" << std::flush;
 
-      interface.dump(s, elapsed_time);
+      dump_count++;
+      if (dump_count % (unsigned)dump_int == 0) {
+        interface.dump(s, elapsed_time);
+      }
     }
   }
 
@@ -350,12 +350,10 @@ int main(int argc, char *argv[]) {
   if (world_rank == mesh.getRoot()) {
     std::cout << std::endl;
     std::cout << "Run complete: elapsed_time=" << elapsed_time << " s, duration=" << duration << " s" << std::endl;
-    std::cout << "Base dt=" << time_step << ", final s=" << s << std::endl;
   }
 
   StaticCommunicatorMPI::getInstance()->finalize();
 
-  if (world_rank == mesh.getRoot())
     std::cout << "uguca simulation completed." << std::endl;
 
   return 0;
