@@ -52,17 +52,17 @@ int main(int argc, char *argv[]) {
   // ---------------------------------------------------------------------------
   // default parameters
 
-  double length_x_rpt = 50e3;
+  double length_x_rpt = 160e3; // essentially 2 times the size of fault zone (40 km) is reserved for slip-rate imposed region
 
   double domain_factor = 2.0;
 
-  double duration = 47304000000; // 1500 years
-  double dump_int = 1;
+  double duration = 473040; // 47304000000s = 1500 years is the full duration, here I do a subset for a quicker test
+  double dump_int = 1000; // matches the amount of dumps the other references have approximately
 
-  unsigned nb_nodes_x = 400; // 50e3 * 2 / 250 = 400
+  unsigned nb_nodes_x = length_x_rpt * domain_factor / 250; // suggested is 25 instead of 250, but qualitatively both resolutions give same results
   double time_step_factor = 0.35;
 
-  unsigned n_pc = 1;
+  unsigned n_pc = 0; // for simpler debugging, also does not increase accuracy
 
   // ---------------------------------------------------------------------------
   // argument processing
@@ -237,15 +237,15 @@ int main(int argc, char *argv[]) {
     if (world_rank == mesh.getRoot()) {
       // only works with SimpleMesh
       int nb_nodes_x = mesh.getNbGlobalNodes(0);
-      for (int i = 1; i < nb_nodes_x / 2; ++i) {
+      for (int i = 0; i < nb_nodes_x / 2; ++i) {
         // plate rate
         double x = std::abs(coords(i, _x) - length_x / domain_factor);
-        if (x > Wf) {
+        if (x >= Wf) {
           velo_top(i, _z) = V_p/2.0;
         }
         // free surface
-        u_top(nb_nodes_x - i, _z) = u_top(i, _z);
-        velo_top(nb_nodes_x - i, _z) = velo_top(i, _z);
+        u_top(nb_nodes_x - i - 1, _z) = u_top(i, _z);
+        velo_top(nb_nodes_x - i - 1, _z) = velo_top(i, _z);
       }
     }
 
