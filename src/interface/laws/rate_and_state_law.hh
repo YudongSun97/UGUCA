@@ -1,12 +1,12 @@
 /**
  * @file   rate_and_state_law.hh
  *
+ 
  * @author David S. Kammer <dkammer@ethz.ch>
- * @author Gabriele Albertini <ga288@cornell.edu>
  * @author Chun-Yu Ke <ck659@cornell.edu>
  *
  * @date creation: Fri Feb 5 2021
- * @date last modification: Fri Feb 5 2021
+ * @date last modification: Thu Mar 7 2024
  *
  * @brief  TODO
  *
@@ -53,18 +53,18 @@ public:
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
   RateAndStateLaw(
-       BaseMesh & mesh,
-       double a_default,
-       double b_default,
-       double Dc_default,
-       double V0,
-       double f0,
-       double theta_default,
-       EvolutionLaw evolution_law = EvolutionLaw::AgingLaw,
-       bool predictor_corrector = true,
-       double plate_velocity = 0.0,
-       const std::string & name = "rslaw"
-       );
+      BaseMesh &mesh,
+      double a_default,
+      double b_default,
+      double Dc_default,
+      double V0,
+      double f0,
+      double theta_default,
+      EvolutionLaw evolution_law = EvolutionLaw::AgingLaw,
+      bool predictor_corrector = true,
+      double plate_velocity = 0.0,
+      SpatialDirection slip_direction = _x,
+      const std::string &name = "rslaw");
   virtual ~RateAndStateLaw();
 
   /* ------------------------------------------------------------------------ */
@@ -84,7 +84,8 @@ public:
   
 protected:
   virtual void computeTheta(NodalField & target,
-			    NodalField & delta_dot);
+			    NodalField & delta_dot,
+          unsigned int ts_factor = 1);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
@@ -96,6 +97,16 @@ public:
   NodalField & getVw();    // for slip law with strong rate weakening
   void setFw(double fw);  // for slip law with strong rate weakening
 
+  // access to constant contact pressure
+  // if this is called once, then it will be used as contact pressure
+  // (instead of computed cohesion(i,1)
+  NodalField & getConstantPressure() {
+    if (!this->constant_pressure.isInitialized()) {
+      this->constant_pressure.resizeTo(this->theta, {_y});
+    }
+    return this->constant_pressure;
+  }
+  
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
@@ -116,8 +127,12 @@ public:
   EvolutionLaw evolution_law;         // indicates which state evolution law to use
   double Vguard = 1.0e-20;            // minimum absolute velocity
   double Vplate;                      // plate velocity
+  SpatialDirection slip_direction;
   NodalField Vw;             // for slip law with strong rate weakening
   double fw = -1.0;                   // for slip law with strong rate weakening
+
+  // mostly for anti-plane case
+  NodalField constant_pressure; // normal stress (imposed by user)
 };
 
 __END_UGUCA__

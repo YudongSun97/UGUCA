@@ -56,6 +56,12 @@ UnimatShearInterface::~UnimatShearInterface() {
 void UnimatShearInterface::closingNormalGapForce(NodalField & close_force,
 						 bool predicting,
 						 unsigned int ts_factor) {
+
+  // check if the normal direction exists (it doesn't for antiplane)
+  if (!close_force.getComponents().count(_y)) {
+    return;
+  }
+
   // top material information
   const Material & mat_t = this->top->getMaterial();
   double cp_t = mat_t.getCp();
@@ -80,7 +86,10 @@ void UnimatShearInterface::closingNormalGapForce(NodalField & close_force,
 /* -------------------------------------------------------------------------- */
 void UnimatShearInterface::maintainShearGapForce(NodalField & maintain_force) {
 
-  for (const auto& d : maintain_force.getComponents()) {
+  // only in the shear and anti-shear direction
+  SpatialDirectionSet comps = maintain_force.getComponents();
+  comps.erase(_y);
+  for (const auto& d : comps) {
 
     // accessors
     double *f_t = this->top->getInternal().data(d);

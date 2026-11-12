@@ -173,9 +173,14 @@ void BaseIO::dumpField(std::fstream * dump_file,
 		       const NodalField & nodal_field) {
   if (!this->initiated) return;
 
-  this->write(dump_file,
-	      nodal_field.data(),
-	      nodal_field.getNbNodes()*nodal_field.getNbComponents());
+  auto cmps = nodal_field.getComponents();
+  if (!cmps.empty()) {
+    auto cmp0 = *(cmps.begin());
+    
+    this->write(dump_file,
+		nodal_field.data(cmp0),
+		nodal_field.getNbNodes()*nodal_field.getNbComponents());
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -251,9 +256,14 @@ void BaseIO::loadField(std::fstream * load_file,
 		       NodalField & nodal_field) {
   if (!this->initiated) return;
 
-  this->read(load_file,
-	     nodal_field.data(),
-	     nodal_field.getNbNodes()*nodal_field.getNbComponents());
+  auto cmps = nodal_field.getComponents();
+  if (!cmps.empty()) {
+    auto cmp0 = *(cmps.begin());
+
+    this->read(load_file,
+	       nodal_field.data(cmp0),
+	       nodal_field.getNbNodes()*nodal_field.getNbComponents());
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -356,7 +366,7 @@ void BaseIO::read(std::fstream * load_file,
 }
 
 /* -------------------------------------------------------------------------- */
-void BaseIO::dump(unsigned int, double) {
+void BaseIO::dump(unsigned long long, double) {
 
   if (!this->initiated) return;
 
@@ -376,7 +386,7 @@ void BaseIO::dump(unsigned int, double) {
 }
 
 /* -------------------------------------------------------------------------- */
-void BaseIO::load(unsigned int) {
+void BaseIO::load(unsigned long long) {
 
   if (!this->initiated) return;
 

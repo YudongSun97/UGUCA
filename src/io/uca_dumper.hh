@@ -59,7 +59,7 @@ public:
   void registerIO(const std::string & field_name,
 		  NodalField & nodal_field);
 
-  void dump(unsigned int step, double time);
+  void dump(unsigned long long step, double time);
 
   // specific for dumper
   virtual void registerDumpField(const std::string & field_name) = 0;

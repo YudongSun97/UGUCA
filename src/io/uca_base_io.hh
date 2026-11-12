@@ -75,8 +75,8 @@ public:
 
   virtual void registerIO(NodalField & nodal_field);
   
-  virtual void dump(unsigned int step, double time = 0.);
-  virtual void load(unsigned int step);
+  virtual void dump(unsigned long long step, double time = 0.);
+  virtual void load(unsigned long long step);
 
 protected:
 
