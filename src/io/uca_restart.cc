@@ -66,7 +66,7 @@ std::string Restart::getFilePath(const std::string & name, unsigned int number) 
 }
 
 /* -------------------------------------------------------------------------- */
-void Restart::dump(unsigned int step) {
+void Restart::dump(unsigned long long step, double /*time*/) {
 
   if (!this->initiated) return;
 
@@ -91,7 +91,7 @@ void Restart::dump(unsigned int step) {
 }
 
 /* -------------------------------------------------------------------------- */
-void Restart::load(unsigned int step) {
+void Restart::load(unsigned long long step) {
 
   if (!this->initiated) return;
 
