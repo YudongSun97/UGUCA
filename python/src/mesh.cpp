@@ -50,26 +50,18 @@ void wrapMesh(py::module &mod) {
       .def(
           "array",
           [](NodalField &self) {
-            auto dims = self.getDataSize().size();
+            auto sizes = self.getDataSize();
+            auto nb_comp = sizes.size();
 
-            std::vector<size_t> shapes(dims);
-            std::vector<size_t> strides(dims);
+            std::vector<size_t> shapes;
+            std::vector<size_t> strides;
 
-            switch (dims) {
-            case 1:
-              shapes[0] = self.getDataSize()[0];
-              strides[0] = 1. * sizeof(double);
-              break;
-            case 2:
-              shapes[1] = self.getDataSize()[0];
-              shapes[0] = 2;
-
-              strides[0] = shapes[1] * sizeof(double);
-              strides[1] = 1. * sizeof(double);
-              break;
-            default:
-              std::cout << "Not implemented yet" << dims << std::endl;
-              break;
+            if (nb_comp == 1) {
+              shapes = {sizes[0]};
+              strides = {sizeof(double)};
+            } else if (nb_comp > 1) {
+              shapes  = {nb_comp, sizes[0]};
+              strides = {sizes[0] * sizeof(double), sizeof(double)};
             }
 
             py::array a(std::move(shapes), std::move(strides),
@@ -81,38 +73,7 @@ void wrapMesh(py::module &mod) {
 
   py::class_<FFTableNodalField, NodalField, std::shared_ptr<FFTableNodalField>>(
       mod, "FFTableNodalField")
-      .def(py::init<const std::string &>(), py::arg("name") = "unnamed")
-      .def(
-          "array",
-          [](FFTableNodalField &self) {
-            auto dims = self.getDataSize().size();
-
-            std::vector<size_t> shapes(dims);
-            std::vector<size_t> strides(dims);
-
-            switch (dims) {
-            case 1:
-              shapes[0] = self.getDataSize()[0];
-              strides[0] = 1. * sizeof(double);
-              break;
-            case 2:
-              shapes[1] = self.getDataSize()[0];
-              shapes[0] = 2;
-
-              strides[0] = shapes[1] * sizeof(double);
-              strides[1] = 1. * sizeof(double);
-              break;
-            default:
-              std::cout << "Not implemented yet for " << dims << std::endl;
-              break;
-            }
-
-            py::array a(std::move(shapes), std::move(strides),
-                        self.getInternalData(), py::none());
-
-            return a;
-          },
-          py::return_value_policy::reference);
+      .def(py::init<const std::string &>(), py::arg("name") = "unnamed");
 }
 
 } // namespace uguca_wrappers
