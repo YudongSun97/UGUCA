@@ -48,7 +48,7 @@ void wrapInterface(py::module &mod) {
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
            py::arg("bot_material"), py::arg("law"),
-           py::arg("method") = _dynamic)
+           py::arg("method") = _adaptive)
       .def("init", &BimatInterface::init)
       .def("setTimeStep", &BimatInterface::setTimeStep)
       .def("getStableTimeStep", &BimatInterface::getStableTimeStep,
@@ -80,7 +80,7 @@ void wrapInterface(py::module &mod) {
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _dynamic)
+           py::arg("law"), py::arg("method") = _adaptive)
       .def("init", &UnimatShearInterface::init,
            py::return_value_policy::reference)
       .def("setTimeStep", &UnimatShearInterface::setTimeStep)
@@ -116,7 +116,7 @@ void wrapInterface(py::module &mod) {
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _dynamic)
+           py::arg("law"), py::arg("method") = _adaptive)
       .def("init", &DefRigInterface::init)
       .def("setTimeStep", &DefRigInterface::setTimeStep)
       .def("getStableTimeStep", &DefRigInterface::getStableTimeStep,
