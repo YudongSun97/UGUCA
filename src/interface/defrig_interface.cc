@@ -64,7 +64,12 @@ DefRigInterface::~DefRigInterface() {
 void DefRigInterface::closingNormalGapForce(NodalField & close_force,
 					    bool predicting,
 					    unsigned int ts_factor) {
-  
+
+  // check if the normal direction exists (it doesn't for antiplane)
+  if (!close_force.getComponents().count(_y)) {
+    return;
+  }
+
   // C factor of notes
   double fact_t = ts_factor * this->time_step * this->fact_t_2;
 

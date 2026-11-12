@@ -241,15 +241,15 @@ int main(int argc, char *argv[]) {
 
   interface.initDump(bname, ".", Dumper::Format::Binary);
 
-  interface.registerDumpField("cohesion_0");
+  interface.registerDumpField("cohesion");
   // interface.registerDumpField("cohesion_1");
   // interface.registerDumpField("cohesion_2");
 
-  interface.registerDumpField("top_disp_0");
+  interface.registerDumpField("top_disp");
   // interface.registerDumpField("top_disp_1");
   // interface.registerDumpField("top_disp_2");
 
-  interface.registerDumpField("top_velo_0");
+  interface.registerDumpField("top_velo");
   // interface.registerDumpField("top_velo_1");
   // interface.registerDumpField("top_velo_2");
 

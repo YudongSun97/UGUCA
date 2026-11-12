@@ -1,12 +1,12 @@
 /**
  * @file   rate_and_state_law.cc
  *
+
  * @author David S. Kammer <dkammer@ethz.ch>
- * @author Gabriele Albertini <ga288@cornell.edu>
  * @author Chun-Yu Ke <ck659@cornell.edu>
  *
  * @date creation: Fri Feb 5 2021
- * @date last modification: Fri Feb 5 2021
+ * @date last modification: Thu Mar 7 2024
  *
  * @brief  TODO
  *
@@ -51,31 +51,35 @@ __BEGIN_UGUCA__
 */
 
 RateAndStateLaw::RateAndStateLaw(
-    BaseMesh &mesh,
-    double a_default,
-    double b_default,
-    double Dc_default,
-    double V0,
-    double f0,
-    double theta_default,
-    EvolutionLaw evolution_law,
-    bool predictor_corrector,
-    double plate_velocity,
-    const std::string &name) : InterfaceLaw(mesh, name),
-                               theta(mesh),
-                               theta_pc(), // not allocated
-                               V(mesh),
-                               iterations(mesh),
-                               rel_error(mesh),
-                               V0(V0),
-                               f0(f0),
-                               a(mesh),
-                               b(mesh),
-                               Dc(mesh),
-                               predictor_corrector(predictor_corrector),
-                               evolution_law(evolution_law),
-                               Vplate(plate_velocity),
-                               Vw() // not allocated
+       BaseMesh & mesh,
+       double a_default,
+       double b_default,
+       double Dc_default,
+       double V0,
+       double f0,
+       double theta_default,
+       EvolutionLaw evolution_law,
+       bool predictor_corrector,
+       double plate_velocity,
+       SpatialDirection slip_direction,
+       const std::string & name):
+  InterfaceLaw(mesh,name),
+  theta(mesh),
+  theta_pc(),  // not allocated
+  V(mesh),
+  iterations(mesh),
+  rel_error(mesh),
+  V0(V0),
+  f0(f0),
+  a(mesh),
+  b(mesh),
+  Dc(mesh),
+  predictor_corrector(predictor_corrector),
+  evolution_law(evolution_law),
+  Vplate(plate_velocity),
+  slip_direction(slip_direction),
+  Vw(), // not allocated
+  constant_pressure() // not allocated
 {
   this->theta.setAllValuesTo(theta_default);
   this->theta.setName(name + "_theta");
@@ -105,25 +109,24 @@ RateAndStateLaw::RateAndStateLaw(
 RateAndStateLaw::~RateAndStateLaw() {}
 
 /* -------------------------------------------------------------------------- */
-void RateAndStateLaw::init()
-{
-  // check if external load is not all zero on direction 2
+void RateAndStateLaw::init() {
+  // check if external load is not all zero on the other direction
   if (mesh.getDim() == 2)
     return;
-  unsigned int nb = this->mesh.getNbLocalNodes();
-  const double *external_2 = this->interface->getLoad().data(2);
+  if (slip_direction == _z)
+    return;
+  SpatialDirection other_shear_dir = slip_direction == _x ? _z : _x;
   bool checks_out = true;
-  for (unsigned i = 0; i < nb; ++i)
-  {
-    if (external_2[i] != 0.0)
-    {
+  unsigned int nb = this->mesh.getNbLocalNodes();
+  const double *external_other = this->interface->getLoad().data(other_shear_dir);
+  for (unsigned i = 0; i < nb; ++i) {
+    if (external_other[i] != 0.0) {
       checks_out = false;
       break;
     }
   }
-  if (!checks_out)
-  {
-    std::string message = "[ERROR] RateAndStateLaw currently only supports friction in 0 direction.";
+  if (!checks_out) {
+    std::string message = "[ERROR] RateAndStateLaw currently only supports friction in one direction.";
     std::cerr << message << std::endl;
     throw message;
   }
@@ -151,6 +154,16 @@ void RateAndStateLaw::computeCohesiveForces(
   // find forces needed to close normal gap
   this->interface->closingNormalGapForce(cohesion, predicting, ts_factor);
 
+  // access to contact pressure
+  // if constant contact pressure was initiated, use it
+  const double * cp = NULL;
+  if (!this->constant_pressure.isInitialized()) {
+    cp = cohesion.data(1);
+  }
+  else {
+    cp = this->constant_pressure.data(1);
+  }
+  
   // find force needed to maintain shear gap
   this->interface->maintainShearGapForce(cohesion);
 
@@ -173,9 +186,10 @@ void RateAndStateLaw::computeCohesiveForces(
   // pass true to compute slip rate only in shear directions vectorially
   gap_velo.computeNorm(this->V, 1);
 
-  // compute theta
-  this->computeTheta(predicting ? this->theta_pc : this->theta, this->V);
-  NodalField *_theta = predicting ? &(this->theta_pc) : &(this->theta);
+  // compute theta (pass ts_factor so state evolution uses the
+  // effective physical timestep = interface->getTimeStep() * ts_factor)
+  this->computeTheta(predicting ? this->theta_pc : this->theta, this->V, ts_factor);
+  NodalField * _theta = predicting ? &(this->theta_pc) : &(this->theta);
 
   // solve tau_coh using Newton-Raphson
   // V is then solved in Interface::advanceTimeStep()
@@ -204,10 +218,10 @@ void RateAndStateLaw::computeCohesiveForces(
     do
     {
       ++iter;
-      tau = this->a(i) * std::abs(cohesion(i, 1)) * std::asinh(Z * (v_prev + Vplate));
-      dtau = this->a(i) * std::abs(cohesion(i, 1)) * Z / std::sqrt(1.0 + Z * Z * (v_prev + Vplate) * (v_prev + Vplate));
-      F = fact_both * (ext(i, 0) - tau) + fact_top * inttop(i, 0) +
-          fact_bot * intbot(i, 0) - v_prev;
+      tau = this->a(i) * std::abs(cp[i]) * std::asinh(Z * (v_prev + Vplate));
+      dtau = this->a(i) * std::abs(cp[i]) * Z / std::sqrt(1.0 + Z * Z * (v_prev + Vplate) * (v_prev + Vplate));
+      F = fact_both * (ext(i, slip_direction) - tau) + fact_top * inttop(i, slip_direction) +
+          fact_bot * intbot(i, slip_direction) - v_prev;
       dF = -fact_both * dtau - 1.0;
       v = v_prev - F / dF;
       rel_change = std::abs(F / dF / v_prev);
@@ -243,64 +257,61 @@ void RateAndStateLaw::computeCohesiveForces(
     {
       throw std::runtime_error("Newton-Raphson not converged in RateAndStateLaw::computeCohesiveForces");
     }
-    tau = this->a(i) * std::abs(cohesion(i, 1)) * std::asinh(Z * (v + Vplate));
-    cohesion(i, 0) = tau;
+    tau = this->a(i) * std::abs(cp[i]) * std::asinh(Z * (v + Vplate));
+    cohesion(i, slip_direction) = tau;
     this->iterations(i) = iter;
     this->rel_error(i) = rel_change;
   }
 }
 
 /* -------------------------------------------------------------------------- */
-void RateAndStateLaw::computeTheta(NodalField &target,
-                                   NodalField &delta_dot)
-{
+void RateAndStateLaw::computeTheta(NodalField & target,
+				   NodalField & delta_dot,
+          unsigned int ts_factor) {
 
   double dt = this->interface->getTimeStep();
 
-  switch (evolution_law)
-  {
-  case EvolutionLaw::AgingLaw:
-  {
-    for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i)
-    {
-      double v_i = std::abs(delta_dot(i) + Vplate);
-      v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
-      // assuming constant v within time step:
-      double D = exp(-v_i * dt / this->Dc(i));
-      target(i) = this->theta(i) * D + this->Dc(i) / v_i * (1.0 - D);
-      // assuming constant d(theta)/dt within time step:
-      // target(i) = this->theta(i) + (1 - v_i * this->theta(i) / this->Dc(i)) * dt;
+  switch (evolution_law) {
+    case EvolutionLaw::AgingLaw: {
+      for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
+        double v_i = std::abs(delta_dot(i) + Vplate);
+        v_i = std::isfinite(v_i) ?
+          std::max(v_i, this->Vguard) : this->Vguard;
+        // assuming constant v within time step:
+        double D = exp(-v_i * dt * ts_factor / this->Dc(i));
+        target(i) = this->theta(i) * D + this->Dc(i) / v_i * (1.0 - D);
+        // assuming constant d(theta)/dt within time step:
+        // target(i) = this->theta(i) + (1 - v_i * this->theta(i) / this->Dc(i)) * dt;
+      }
+      break;
     }
-    break;
-  }
-  case EvolutionLaw::SlipLaw:
-  {
-    for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i)
-    {
-      double v_i = std::abs(delta_dot(i) + Vplate);
-      v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
-      // assuming constant v within time step:
-      double D = exp(-v_i * dt / this->Dc(i));
-      target(i) = this->Dc(i) / v_i * pow(v_i * this->theta(i) / this->Dc(i), D);
-      // assuming constant d(theta)/dt within time step:
-      // double D = v_i * this->theta(i) / this->Dc(i);
-      // target(i) = this->theta(i) - D * std::log(D) * dt;
+    case EvolutionLaw::SlipLaw: {
+      for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
+        double v_i = std::abs(delta_dot(i) + Vplate);
+        v_i = std::isfinite(v_i) ?
+          std::max(v_i, this->Vguard) : this->Vguard;
+        // assuming constant v within time step:
+        double D = exp(-v_i * dt * ts_factor / this->Dc(i));
+        target(i) = this->Dc(i) / v_i * pow(v_i * this->theta(i) / this->Dc(i), D);
+        // assuming constant d(theta)/dt within time step:
+        // double D = v_i * this->theta(i) / this->Dc(i);
+        // target(i) = this->theta(i) - D * std::log(D) * dt;
+      }
+      break;
     }
-    break;
-  }
-  case EvolutionLaw::SlipLawWithStrongRateWeakening:
-  {
-    for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i)
-    {
-      double v_i = std::abs(delta_dot(i) + Vplate);
-      v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
-      double f_LV_i = f0 - (this->b(i) - this->a(i)) * std::log(v_i / V0);
-      double f_ss_i =
-          fw + (f_LV_i - fw) / std::pow(1 + std::pow(v_i / this->Vw(i), 8.0), 0.125);
-      double theta_ss_i = this->a(i) * std::log(2.0 * V0 / v_i *
-                                                std::sinh(f_ss_i / this->a(i)));
-      double D = exp(-v_i * dt / this->Dc(i));
-      target(i) = D * this->theta(i) + (1.0 - D) * theta_ss_i;
+    case EvolutionLaw::SlipLawWithStrongRateWeakening: {
+      for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
+        double v_i = std::abs(delta_dot(i) + Vplate);
+        v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
+        double f_LV_i = f0 - (this->b(i) - this->a(i)) * std::log(v_i / V0);
+        double f_ss_i =
+            fw + (f_LV_i - fw) / std::pow(1 + std::pow(v_i / this->Vw(i), 8.0), 0.125);
+        double theta_ss_i = this->a(i) * std::log(2.0 * V0 / v_i *
+						  std::sinh(f_ss_i / this->a(i)));
+        double D = exp(-v_i * dt * ts_factor / this->Dc(i));
+        target(i) = D * this->theta(i) + (1.0 - D) * theta_ss_i;
+      }
+      break;
     }
     break;
   }
