@@ -66,11 +66,11 @@ void wrapMesh(py::module &mod) {
             }
 
             py::array a(std::move(shapes), std::move(strides),
-                        self.getInternalData(), py::none());
+                        self.getInternalData(), 
+                        py::cast(self, py::return_value_policy::reference));
 
             return a;
-          },
-          py::return_value_policy::reference);
+          });
 
   py::class_<FFTableNodalField, NodalField, std::shared_ptr<FFTableNodalField>>(
       mod, "FFTableNodalField")
