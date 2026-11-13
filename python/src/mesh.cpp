@@ -45,7 +45,8 @@ void wrapMesh(py::module &mod) {
 
   py::class_<NodalField, std::shared_ptr<NodalField>>(mod, "NodalField")
       .def(py::init<BaseMesh &, std::set<int>, const std::string &>(),
-           py::arg("mesh"), py::arg("components") = std::set<int>{_x}, py::arg("name") = "unnamed")
+           py::arg("mesh"), py::arg("components") = std::set<int>{_x}, py::arg("name") = "unnamed",
+           py::keep_alive<1, 2>())
       .def("setAllValuesTo", &NodalField::setAllValuesTo, py::arg("value"), py::arg("d") = -1)
       .def(
           "array",

@@ -64,25 +64,32 @@ void wrapInterface(py::module &mod) {
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
            py::arg("bot_material"), py::arg("law"),
-           py::arg("method") = _adaptive);
+           py::arg("method") = _adaptive,
+           py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
+           py::keep_alive<1, 5>(), py::keep_alive<1, 6>());
 
   py::class_<UnimatShearInterface, std::shared_ptr<UnimatShearInterface>,
              Interface>(mod, "UnimatShearInterface")
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _adaptive);
+           py::arg("law"), py::arg("method") = _adaptive,
+           py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
+           py::keep_alive<1, 5>());
 
   py::class_<DefRigInterface, std::shared_ptr<DefRigInterface>,
              Interface>(mod, "DefRigInterface")
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _adaptive);
+           py::arg("law"), py::arg("method") = _adaptive,
+           py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
+           py::keep_alive<1, 5>());
 
   py::class_<InterfaceLaw, std::shared_ptr<InterfaceLaw>, PyInterfaceLaw>(
       mod, "InterfaceLaw")
-      .def(py::init<BaseMesh &>(), py::arg("mesh"))
+      .def(py::init<BaseMesh &>(), py::arg("mesh"),
+           py::keep_alive<1, 2>())
       .def("getCohesion", &InterfaceLaw::getCohesion,
            py::return_value_policy::reference)
       .def("getInterface", &InterfaceLaw::getInterface,
@@ -99,7 +106,8 @@ void wrapInterface(py::module &mod) {
                                                                   "BarrasLaw")
       .def(py::init<BaseMesh &, double, double, std::string &>(),
            py::arg("mesh"), py::arg("tau_max_default"),
-           py::arg("delta_c_default"), py::arg("name") = "blaw")
+           py::arg("delta_c_default"), py::arg("name") = "blaw",
+           py::keep_alive<1, 2>())
       .def("getTauMax", &BarrasLaw::getTauMax,
            py::return_value_policy::reference)
       .def("getDc", &BarrasLaw::getDc, py::return_value_policy::reference);
@@ -111,7 +119,8 @@ void wrapInterface(py::module &mod) {
           py::init<BaseMesh &, double, double, double, double, std::string &>(),
           py::arg("mesh"), py::arg("mu_s_default"), py::arg("mu_k_default"),
           py::arg("d_c_default"), py::arg("char_reg_time") = 0.,
-          py::arg("name") = "lcflaw")
+          py::arg("name") = "lcflaw",
+           py::keep_alive<1, 2>())
       .def("getMuS", &LinearCoulombFrictionLaw::getMuS,
            py::return_value_policy::reference)
       .def("getMuK", &LinearCoulombFrictionLaw::getMuK,
@@ -131,6 +140,7 @@ void wrapInterface(py::module &mod) {
       .def(py::init<BaseMesh &, double, double, double, std::string &>(),
            py::arg("mesh"), py::arg("Gc_default"), py::arg("tau_c_default"),
            py::arg("tau_r_default") = 0., py::arg("name") = "lsclaw",
+           py::keep_alive<1, 2>(),
            R"pbdoc(
            Linear shear cohesive law.
 

@@ -41,7 +41,8 @@ void wrapHalfSpace(py::module &mod) {
       .def(py::init<Material &, FFTableMesh &, int, SpatialDirectionSet,
                     const std::string &>(),
            py::arg("material"), py::arg("mesh"), py::arg("side_factor"),
-           py::arg("components"), py::arg("name") = "half_space")
+           py::arg("components"), py::arg("name") = "half_space",
+           py::keep_alive<1, 2>(), py::keep_alive<1, 3>())
       .def("getDisp", py::overload_cast<bool>(&HalfSpace::getDisp, py::const_),
            py::arg("predicting") = false, py::return_value_policy::reference)
       .def("getVelo", py::overload_cast<bool>(&HalfSpace::getVelo, py::const_),
