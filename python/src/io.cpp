@@ -24,19 +24,18 @@ void wrapIo(py::module &mod) {
 
   py::class_<BaseIO, std::shared_ptr<BaseIO>>(mod, "BaseIO")
       .def("initIO", &BaseIO::initIO)
-      .def("load", &BaseIO::load)
-      .def("dump", &BaseIO::dump);
+      .def("load", &BaseIO::load, py::arg("step"))
+      .def("dump", &BaseIO::dump, py::arg("step"), py::arg("time") = 0.);
 
   py::class_<Dumper, BaseIO, std::shared_ptr<Dumper>>(mod, "Dumper")
-      .def("initDump",
-           [](Dumper &self, const std::string &bname,
-              const std::string &path) { self.initDump(bname, path); })
-      .def("registerDumpFields",
-           [](Dumper &self, const std::string &field_names) {
-             self.registerDumpFields(field_names);
-           })
+      .def("initDump", &Dumper::initDump, py::arg("bname"), py::arg("path"), 
+            py::arg("format") = BaseIO::Format::ASCII)
+      .def("registerDumpFields", &Dumper::registerDumpFields, 
+            py::arg("field_names"), py::arg("delim") = ',')
       .def("dump", [](Dumper &self, unsigned int step,
-                      double time) { self.dump(step, time); });
+                      double time) { self.dump(step, time);
+           },
+           py::arg("step"), py::arg("time"));
 
   py::class_<Restart, BaseIO, std::shared_ptr<Restart>>(mod, "Restart")
       .def(py::init<const std::string &, const std::string &,
