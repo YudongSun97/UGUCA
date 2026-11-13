@@ -111,8 +111,8 @@ void wrapInterface(py::module &mod) {
       .def("maintainShearGapForce",
            &UnimatShearInterface::maintainShearGapForce);
 
-  py::class_<DefRigInterface, std::shared_ptr<DefRigInterface>>(
-      mod, "DefRigInterface")
+  py::class_<DefRigInterface, std::shared_ptr<DefRigInterface>,
+             Interface>(mod, "DefRigInterface")
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
