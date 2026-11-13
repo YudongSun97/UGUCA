@@ -32,10 +32,7 @@ void wrapIo(py::module &mod) {
             py::arg("format") = BaseIO::Format::ASCII)
       .def("registerDumpFields", &Dumper::registerDumpFields, 
             py::arg("field_names"), py::arg("delim") = ',')
-      .def("dump", [](Dumper &self, unsigned int step,
-                      double time) { self.dump(step, time);
-           },
-           py::arg("step"), py::arg("time"));
+      .def("dump", &Dumper::dump, py::arg("step"), py::arg("time"));
 
   py::class_<Restart, BaseIO, std::shared_ptr<Restart>>(mod, "Restart")
       .def(py::init<const std::string &, const std::string &,
