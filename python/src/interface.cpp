@@ -40,7 +40,29 @@ void wrapInterface(py::module &mod) {
   py::class_<Interface, std::shared_ptr<Interface>>(mod, "Interface")
       .def("getLoad", &Interface::getLoad, py::return_value_policy::reference)
       .def("getCohesion", &Interface::getCohesion,
-           py::return_value_policy::reference);
+           py::return_value_policy::reference)
+      .def("init", &Interface::init)
+      .def("setTimeStep", &Interface::setTimeStep)
+      .def("getStableTimeStep", &Interface::getStableTimeStep)
+      .def("advanceTimeStep", &Interface::advanceTimeStep,
+           py::arg("solver_method"), py::arg("ts_factor") = 1)
+      .def("initDump",
+           [](Interface &self, const std::string &bname,
+              const std::string &path) { self.initDump(bname, path); })
+      .def("registerDumpFields",
+           [](Interface &self, const std::string &field_names) {
+             self.registerDumpFields(field_names);
+           })
+      .def("dump", [](Interface &self, unsigned int step,
+                      double time) { self.dump(step, time); })
+      .def("getTop", &Interface::getTop, py::return_value_policy::reference)
+      .def("getBot", &Interface::getBot, py::return_value_policy::reference)
+      .def("computeGap",
+           [](Interface &self, NodalField &gap, bool predicting) {
+             self.computeGap(gap, predicting);
+           })
+      .def("closingNormalGapForce", &Interface::closingNormalGapForce)
+      .def("maintainShearGapForce", &Interface::maintainShearGapForce);
 
   py::class_<BimatInterface, std::shared_ptr<BimatInterface>, Interface>(
       mod, "BimatInterface")
@@ -48,95 +70,21 @@ void wrapInterface(py::module &mod) {
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
            py::arg("bot_material"), py::arg("law"),
-           py::arg("method") = _adaptive)
-      .def("init", &BimatInterface::init)
-      .def("setTimeStep", &BimatInterface::setTimeStep)
-      .def("getStableTimeStep", &BimatInterface::getStableTimeStep,
-           py::return_value_policy::reference)
-      .def("initDump",
-           [](BimatInterface &self, const std::string &bname,
-              const std::string &path) { self.initDump(bname, path); })
-      .def("computeGap",
-           [](BimatInterface &self, NodalField &gap, bool predicting) {
-             self.computeGap(gap, predicting);
-           })
-      .def("closingNormalGapForce", &BimatInterface::closingNormalGapForce)
-      .def("maintainShearGapForce", &BimatInterface::maintainShearGapForce)
-      .def("registerDumpFields",
-           [](BimatInterface &self, const std::string &field_names) {
-             self.registerDumpFields(field_names);
-           })
-      .def("dump", [](BimatInterface &self, unsigned int step,
-                      double time) { self.dump(step, time); })
-      .def("getTop", &BimatInterface::getTop,
-           py::return_value_policy::reference)
-      .def("getBot", &BimatInterface::getBot,
-           py::return_value_policy::reference)
-      .def("advanceTimeStep", &BimatInterface::advanceTimeStep,
-           py::arg("solver_method"), py::arg("ts_factor") = 1);
+           py::arg("method") = _adaptive);
 
   py::class_<UnimatShearInterface, std::shared_ptr<UnimatShearInterface>,
              Interface>(mod, "UnimatShearInterface")
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _adaptive)
-      .def("init", &UnimatShearInterface::init,
-           py::return_value_policy::reference)
-      .def("setTimeStep", &UnimatShearInterface::setTimeStep)
-      .def("getStableTimeStep", &UnimatShearInterface::getStableTimeStep,
-           py::return_value_policy::reference)
-      .def("initDump",
-           [](UnimatShearInterface &self, const std::string &bname,
-              const std::string &path) { self.initDump(bname, path); })
-      .def("registerDumpFields",
-           [](UnimatShearInterface &self, const std::string &field_names) {
-             self.registerDumpFields(field_names);
-           })
-      .def("dump", [](UnimatShearInterface &self, unsigned int step,
-                      double time) { self.dump(step, time); })
-      .def("getTop", &UnimatShearInterface::getTop,
-           py::return_value_policy::reference)
-      .def("getBot", &UnimatShearInterface::getBot,
-           py::return_value_policy::reference)
-      .def("advanceTimeStep", &UnimatShearInterface::advanceTimeStep)
-      .def("getLoad", &UnimatShearInterface::getLoad,
-           py::return_value_policy::reference)
-      .def("computeGap",
-           [](UnimatShearInterface &self, NodalField &gap, bool predicting) {
-             self.computeGap(gap, predicting);
-           })
-      .def("closingNormalGapForce",
-           &UnimatShearInterface::closingNormalGapForce)
-      .def("maintainShearGapForce",
-           &UnimatShearInterface::maintainShearGapForce);
+           py::arg("law"), py::arg("method") = _adaptive);
 
   py::class_<DefRigInterface, std::shared_ptr<DefRigInterface>,
              Interface>(mod, "DefRigInterface")
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
            py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _adaptive)
-      .def("init", &DefRigInterface::init)
-      .def("setTimeStep", &DefRigInterface::setTimeStep)
-      .def("getStableTimeStep", &DefRigInterface::getStableTimeStep,
-           py::return_value_policy::reference)
-      .def("initDump",
-           [](DefRigInterface &self, const std::string &bname,
-              const std::string &path) { self.initDump(bname, path); })
-      .def("registerDumpFields",
-           [](DefRigInterface &self, const std::string &field_names) {
-             self.registerDumpFields(field_names);
-           })
-      .def("dump", [](DefRigInterface &self, unsigned int step,
-                      double time) { self.dump(step, time); })
-      .def("getTop", &DefRigInterface::getTop,
-           py::return_value_policy::reference)
-      .def("getBot", &DefRigInterface::getBot,
-           py::return_value_policy::reference)
-      .def("advanceTimeStep", &DefRigInterface::advanceTimeStep)
-      .def("getLoad", &DefRigInterface::getLoad,
-           py::return_value_policy::reference);
+           py::arg("law"), py::arg("method") = _adaptive);
 
   py::class_<InterfaceLaw, std::shared_ptr<InterfaceLaw>, PyInterfaceLaw>(
       mod, "InterfaceLaw")
