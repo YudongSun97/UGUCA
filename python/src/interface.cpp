@@ -38,17 +38,17 @@ public:
 
 void wrapInterface(py::module &mod) {
   py::class_<Interface, std::shared_ptr<Interface>, Dumper>(mod, "Interface")
-      .def("getLoad", &Interface::getLoad, py::return_value_policy::reference)
+      .def("getLoad", &Interface::getLoad, py::return_value_policy::reference_internal)
       .def("getCohesion", &Interface::getCohesion,
-           py::return_value_policy::reference)
+           py::return_value_policy::reference_internal)
       .def("init", &Interface::init,
            py::arg("velocity_initial_conditions") = false)
       .def("setTimeStep", &Interface::setTimeStep)
       .def("getStableTimeStep", &Interface::getStableTimeStep)
       .def("advanceTimeStep", &Interface::advanceTimeStep,
            py::arg("solver_method") = _dynamic, py::arg("ts_factor") = 1)
-      .def("getTop", &Interface::getTop, py::return_value_policy::reference)
-      .def("getBot", &Interface::getBot, py::return_value_policy::reference)
+      .def("getTop", &Interface::getTop, py::return_value_policy::reference_internal)
+      .def("getBot", &Interface::getBot, py::return_value_policy::reference_internal)
       .def("computeGap",
            [](Interface &self, NodalField &gap, bool predicting) {
              self.computeGap(gap, predicting);
@@ -109,8 +109,8 @@ void wrapInterface(py::module &mod) {
            py::arg("delta_c_default"), py::arg("name") = "blaw",
            py::keep_alive<1, 2>())
       .def("getTauMax", &BarrasLaw::getTauMax,
-           py::return_value_policy::reference)
-      .def("getDc", &BarrasLaw::getDc, py::return_value_policy::reference);
+           py::return_value_policy::reference_internal)
+      .def("getDc", &BarrasLaw::getDc, py::return_value_policy::reference_internal);
 
   py::class_<LinearCoulombFrictionLaw, InterfaceLaw,
              std::shared_ptr<LinearCoulombFrictionLaw>>(
@@ -122,14 +122,14 @@ void wrapInterface(py::module &mod) {
           py::arg("name") = "lcflaw",
            py::keep_alive<1, 2>())
       .def("getMuS", &LinearCoulombFrictionLaw::getMuS,
-           py::return_value_policy::reference)
+           py::return_value_policy::reference_internal)
       .def("getMuK", &LinearCoulombFrictionLaw::getMuK,
-           py::return_value_policy::reference)
+           py::return_value_policy::reference_internal)
       .def("getDc", &LinearCoulombFrictionLaw::getDc,
-           py::return_value_policy::reference)
+           py::return_value_policy::reference_internal)
       .def("getCharacteristicTime",
            &LinearCoulombFrictionLaw::getCharacteristicTime,
-           py::return_value_policy::reference);
+           py::return_value_policy::reference_internal);
 
   // ----------------------
   // LinearShearCohesiveLaw
@@ -152,11 +152,11 @@ void wrapInterface(py::module &mod) {
                name (str): Name of the law.
             )pbdoc")
       .def("getGc", &LinearShearCohesiveLaw::getGc,
-           py::return_value_policy::reference)
+           py::return_value_policy::reference_internal)
       .def("getTauc", &LinearShearCohesiveLaw::getTauc,
-           py::return_value_policy::reference)
+           py::return_value_policy::reference_internal)
       .def("getTaur", &LinearShearCohesiveLaw::getTaur,
-           py::return_value_policy::reference);
+           py::return_value_policy::reference_internal);
 }
 
 } // namespace uguca_wrappers
