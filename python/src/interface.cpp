@@ -37,7 +37,7 @@ public:
 };
 
 void wrapInterface(py::module &mod) {
-  py::class_<Interface, std::shared_ptr<Interface>>(mod, "Interface")
+  py::class_<Interface, std::shared_ptr<Interface>, Dumper>(mod, "Interface")
       .def("getLoad", &Interface::getLoad, py::return_value_policy::reference)
       .def("getCohesion", &Interface::getCohesion,
            py::return_value_policy::reference)
@@ -46,15 +46,6 @@ void wrapInterface(py::module &mod) {
       .def("getStableTimeStep", &Interface::getStableTimeStep)
       .def("advanceTimeStep", &Interface::advanceTimeStep,
            py::arg("solver_method"), py::arg("ts_factor") = 1)
-      .def("initDump",
-           [](Interface &self, const std::string &bname,
-              const std::string &path) { self.initDump(bname, path); })
-      .def("registerDumpFields",
-           [](Interface &self, const std::string &field_names) {
-             self.registerDumpFields(field_names);
-           })
-      .def("dump", [](Interface &self, unsigned int step,
-                      double time) { self.dump(step, time); })
       .def("getTop", &Interface::getTop, py::return_value_policy::reference)
       .def("getBot", &Interface::getBot, py::return_value_policy::reference)
       .def("computeGap",

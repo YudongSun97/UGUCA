@@ -27,7 +27,16 @@ void wrapIo(py::module &mod) {
       .def("load", &BaseIO::load)
       .def("dump", &BaseIO::dump);
 
-  py::class_<Dumper, BaseIO, std::shared_ptr<Dumper>>(mod, "Dumper");
+  py::class_<Dumper, BaseIO, std::shared_ptr<Dumper>>(mod, "Dumper")
+      .def("initDump",
+           [](Dumper &self, const std::string &bname,
+              const std::string &path) { self.initDump(bname, path); })
+      .def("registerDumpFields",
+           [](Dumper &self, const std::string &field_names) {
+             self.registerDumpFields(field_names);
+           })
+      .def("dump", [](Dumper &self, unsigned int step,
+                      double time) { self.dump(step, time); });
 
   py::class_<Restart, BaseIO, std::shared_ptr<Restart>>(mod, "Restart")
       .def(py::init<const std::string &, const std::string &,

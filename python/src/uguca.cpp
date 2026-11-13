@@ -9,9 +9,9 @@ namespace uguca {
 namespace uguca_wrappers {
 
 void wrapMesh(py::module &mod);
+void wrapIo(py::module &mod);
 void wrapHalfSpace(py::module &mod);
 void wrapInterface(py::module &mod);
-void wrapIo(py::module &mod);
 
 } // namespace uguca_wrappers
 
@@ -36,15 +36,15 @@ PYBIND11_MODULE(puguca, mod) {
   auto mesh_mod = mod.def_submodule("mesh", "mesh submodule");
   uguca_wrappers::wrapMesh(mesh_mod);
 
+  auto module_io = mod.def_submodule("io", "io submodule");
+  uguca_wrappers::wrapIo(module_io);
+
   auto module_half_space =
       mod.def_submodule("half_space", "half_space submodule");
   uguca_wrappers::wrapHalfSpace(module_half_space);
 
   auto module_interface = mod.def_submodule("interface", "interface submodule");
   uguca_wrappers::wrapInterface(module_interface);
-
-  auto module_io = mod.def_submodule("io", "io submodule");
-  uguca_wrappers::wrapIo(module_io);
 }
 
 } // namespace uguca
