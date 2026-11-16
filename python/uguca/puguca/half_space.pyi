@@ -3,23 +3,9 @@ half_space submodule
 """
 
 from __future__ import annotations
-import puguca.mesh
+import uguca.puguca.mesh
 
-__all__ = ["HalfSpace", "Material"]
-
-class HalfSpace:
-    def __init__(
-        self,
-        material: Material,
-        mesh: puguca.mesh.FFTableMesh,
-        side_factor: int,
-        components: ...,
-        std: ...,
-        std: ...,
-        name: str = "half_space",
-    ) -> None: ...
-    def getDisp(self, predicting: bool = False) -> puguca.mesh.FFTableNodalField: ...
-    def getVelo(self, predicting: bool = False) -> puguca.mesh.NodalField: ...
+__all__: list[str] = ["HalfSpace", "Material"]
 
 class Material:
     def __init__(
@@ -27,5 +13,19 @@ class Material:
     ) -> None: ...
     def readPrecomputedKernels(
         self,
-        path: str = "/home/florez/work/projects/continuously-weakening-friction/uguca/kernels/",
+        path: str = "/home/arenjifo/Nextcloud/Earthquake_project/Repos/uguca/kernels/",
     ) -> None: ...
+
+class HalfSpace:
+    def __init__(
+        self,
+        material: Material,
+        mesh: uguca.puguca.mesh.FFTableMesh,
+        side_factor: int,
+        components: set[int],
+        name: str = "half_space",
+    ) -> None: ...
+    def getDisp(
+        self, predicting: bool = False
+    ) -> uguca.puguca.mesh.FFTableNodalField: ...
+    def getVelo(self, predicting: bool = False) -> uguca.puguca.mesh.NodalField: ...

@@ -5,15 +5,7 @@ io submodule
 from __future__ import annotations
 import typing
 
-__all__ = ["BaseIO", "Dumper", "Format", "Restart"]
-
-class BaseIO:
-    def dump(self, arg0: int, arg1: float) -> None: ...
-    def initIO(self, arg0: str, arg1: str, arg2: Format) -> None: ...
-    def load(self, arg0: int) -> None: ...
-
-class Dumper(BaseIO):
-    pass
+__all__: list[str] = ["BaseIO", "Dumper", "Format", "Restart"]
 
 class Format:
     """
@@ -26,12 +18,10 @@ class Format:
       Binary
     """
 
-    ASCII: typing.ClassVar[Format]  # value = <Format.ASCII: 0>
-    Binary: typing.ClassVar[Format]  # value = <Format.Binary: 2>
-    CSV: typing.ClassVar[Format]  # value = <Format.CSV: 1>
-    __members__: typing.ClassVar[
-        dict[str, Format]
-    ]  # value = {'ASCII': <Format.ASCII: 0>, 'CSV': <Format.CSV: 1>, 'Binary': <Format.Binary: 2>}
+    ASCII: typing.ClassVar[Format]
+    Binary: typing.ClassVar[Format]
+    CSV: typing.ClassVar[Format]
+    __members__: typing.ClassVar[dict[str, Format]]
     def __eq__(self, other: typing.Any) -> bool: ...
     def __getstate__(self) -> int: ...
     def __hash__(self) -> int: ...
@@ -47,5 +37,19 @@ class Format:
     @property
     def value(self) -> int: ...
 
+class BaseIO:
+    def dump(self, step: int, time: float = 0.0) -> None: ...
+    def initIO(self, arg0: str, arg1: str, arg2: Format) -> None: ...
+    def load(self, step: int) -> None: ...
+
+class Dumper(BaseIO):
+    def dump(self, step: int, time: float) -> None: ...
+    def initDump(
+        self, bname: str, path: str, format: Format = Format.ASCII
+    ) -> None: ...
+    def registerDumpFields(self, field_names: str, delim: str = ",") -> None: ...
+
 class Restart(BaseIO):
-    def __init__(self, bname: str, path: str, format: Format = ...) -> None: ...
+    def __init__(
+        self, bname: str, path: str, format: Format = Format.ASCII
+    ) -> None: ...

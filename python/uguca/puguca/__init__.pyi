@@ -4,14 +4,18 @@ python module of uguca
 
 from __future__ import annotations
 import typing
+from . import mesh
+from . import io
 from . import half_space
 from . import interface
-from . import io
-from . import mesh
 
-__all__ = [
+__all__: list[str] = [
+    "MPI_MAX",
+    "MPI_MIN",
+    "ReduceOperation",
     "SolverMethod",
     "SpatialDirection",
+    "StaticCommunicatorMPI",
     "adaptive",
     "dynamic",
     "half_space",
@@ -39,15 +43,11 @@ class SolverMethod:
       adaptive
     """
 
-    __members__: typing.ClassVar[
-        dict[str, SolverMethod]
-    ]  # value = {'static': <SolverMethod.static: 0>, 'quasi_dynamic': <SolverMethod.quasi_dynamic: 1>, 'dynamic': <SolverMethod.dynamic: 2>, 'adaptive': <SolverMethod.adaptive: 3>}
-    adaptive: typing.ClassVar[SolverMethod]  # value = <SolverMethod.adaptive: 3>
-    dynamic: typing.ClassVar[SolverMethod]  # value = <SolverMethod.dynamic: 2>
-    quasi_dynamic: typing.ClassVar[
-        SolverMethod
-    ]  # value = <SolverMethod.quasi_dynamic: 1>
-    static: typing.ClassVar[SolverMethod]  # value = <SolverMethod.static: 0>
+    __members__: typing.ClassVar[dict[str, SolverMethod]]
+    adaptive: typing.ClassVar[SolverMethod]
+    dynamic: typing.ClassVar[SolverMethod]
+    quasi_dynamic: typing.ClassVar[SolverMethod]
+    static: typing.ClassVar[SolverMethod]
     def __eq__(self, other: typing.Any) -> bool: ...
     def __getstate__(self) -> int: ...
     def __hash__(self) -> int: ...
@@ -76,15 +76,11 @@ class SpatialDirection:
       spatial_dir_count
     """
 
-    __members__: typing.ClassVar[
-        dict[str, SpatialDirection]
-    ]  # value = {'x': <SpatialDirection.x: 0>, 'y': <SpatialDirection.y: 1>, 'z': <SpatialDirection.z: 2>, 'spatial_dir_count': <SpatialDirection.spatial_dir_count: 3>}
-    spatial_dir_count: typing.ClassVar[
-        SpatialDirection
-    ]  # value = <SpatialDirection.spatial_dir_count: 3>
-    x: typing.ClassVar[SpatialDirection]  # value = <SpatialDirection.x: 0>
-    y: typing.ClassVar[SpatialDirection]  # value = <SpatialDirection.y: 1>
-    z: typing.ClassVar[SpatialDirection]  # value = <SpatialDirection.z: 2>
+    __members__: typing.ClassVar[dict[str, SpatialDirection]]
+    spatial_dir_count: typing.ClassVar[SpatialDirection]
+    x: typing.ClassVar[SpatialDirection]
+    y: typing.ClassVar[SpatialDirection]
+    z: typing.ClassVar[SpatialDirection]
     def __eq__(self, other: typing.Any) -> bool: ...
     def __getstate__(self) -> int: ...
     def __hash__(self) -> int: ...
@@ -100,11 +96,50 @@ class SpatialDirection:
     @property
     def value(self) -> int: ...
 
-adaptive: SolverMethod  # value = <SolverMethod.adaptive: 3>
-dynamic: SolverMethod  # value = <SolverMethod.dynamic: 2>
-quasi_dynamic: SolverMethod  # value = <SolverMethod.quasi_dynamic: 1>
-spatial_dir_count: SpatialDirection  # value = <SpatialDirection.spatial_dir_count: 3>
-static: SolverMethod  # value = <SolverMethod.static: 0>
-x: SpatialDirection  # value = <SpatialDirection.x: 0>
-y: SpatialDirection  # value = <SpatialDirection.y: 1>
-z: SpatialDirection  # value = <SpatialDirection.z: 2>
+class ReduceOperation:
+    """
+    Members:
+
+      MPI_MAX
+
+      MPI_MIN
+    """
+
+    MPI_MAX: typing.ClassVar[ReduceOperation]
+    MPI_MIN: typing.ClassVar[ReduceOperation]
+    __members__: typing.ClassVar[dict[str, ReduceOperation]]
+    def __eq__(self, other: typing.Any) -> bool: ...
+    def __getstate__(self) -> int: ...
+    def __hash__(self) -> int: ...
+    def __index__(self) -> int: ...
+    def __init__(self, value: int) -> None: ...
+    def __int__(self) -> int: ...
+    def __ne__(self, other: typing.Any) -> bool: ...
+    def __repr__(self) -> str: ...
+    def __setstate__(self, state: int) -> None: ...
+    def __str__(self) -> str: ...
+    @property
+    def name(self) -> str: ...
+    @property
+    def value(self) -> int: ...
+
+class StaticCommunicatorMPI:
+    @staticmethod
+    def getInstance() -> StaticCommunicatorMPI: ...
+    def allReduce(self, value: float, op: ReduceOperation) -> float: ...
+    def barrier(self) -> None: ...
+    def finalize(self) -> None: ...
+    def getNbProc(self) -> int: ...
+    def getRoot(self) -> int: ...
+    def whoAmI(self) -> int: ...
+
+MPI_MAX: ReduceOperation
+MPI_MIN: ReduceOperation
+adaptive: SolverMethod
+dynamic: SolverMethod
+quasi_dynamic: SolverMethod
+spatial_dir_count: SpatialDirection
+static: SolverMethod
+x: SpatialDirection
+y: SpatialDirection
+z: SpatialDirection
