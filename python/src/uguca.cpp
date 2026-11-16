@@ -16,6 +16,14 @@ void wrapInterface(py::module &mod);
 
 } // namespace uguca_wrappers
 
+// MPI_Op is an opaque MPI type, so Python gets this enum instead and
+// it is converted to the corresponding MPI_Op when calling allReduce
+enum class ReduceOperation { max, min };
+
+static MPI_Op toMPIOp(ReduceOperation op) {
+  return op == ReduceOperation::max ? MPI_MAX : MPI_MIN;
+}
+
 PYBIND11_MODULE(puguca, mod) {
   mod.doc() = "python module of uguca";
 
@@ -33,6 +41,11 @@ PYBIND11_MODULE(puguca, mod) {
       .value("spatial_dir_count", SpatialDirection::_spatial_dir_count)
       .export_values();
 
+  py::enum_<ReduceOperation>(mod, "ReduceOperation")
+      .value("MPI_MAX", ReduceOperation::max)
+      .value("MPI_MIN", ReduceOperation::min)
+      .export_values();
+
   py::class_<StaticCommunicatorMPI,
              std::unique_ptr<StaticCommunicatorMPI, py::nodelete>>(
       mod, "StaticCommunicatorMPI")
@@ -42,7 +55,13 @@ PYBIND11_MODULE(puguca, mod) {
       .def("getNbProc", &StaticCommunicatorMPI::getNbProc)
       .def("getRoot", &StaticCommunicatorMPI::getRoot)
       .def("barrier", &StaticCommunicatorMPI::barrier)
-      .def("finalize", &StaticCommunicatorMPI::finalize);
+      .def("finalize", &StaticCommunicatorMPI::finalize)
+      .def("allReduce",
+           [](StaticCommunicatorMPI &self, double value, ReduceOperation op) {
+             double result = 0.;
+             self.allReduce(&value, &result, 1, toMPIOp(op));
+             return result;
+           }, py::arg("value"), py::arg("op"));
 
   // Add submodules
   auto mesh_mod = mod.def_submodule("mesh", "mesh submodule");
