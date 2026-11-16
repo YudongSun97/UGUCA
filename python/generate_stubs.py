@@ -1,6 +1,12 @@
 #!/bin/python3
 """Generate stubs for the uguca module.
 
+The stubs are generated from the installed uguca package (the compiled
+extension in build/python) and written to python/uguca/puguca.
+
+Usage (from anywhere inside the repository):
+    uv run --with pybind11-stubgen --with black python python/generate_stubs.py
+
 Dependencies:
     - pybind11-stubgen
     - black
@@ -8,31 +14,29 @@ Dependencies:
 
 import os
 import subprocess
+import sys
 
-PATH_TO_COMPILED_EXTENSION = "build/python/uguca"
-EXTENSION_NAME = "puguca"
-PACKAGE_NAME = "uguca"
-
-# Generate stubs for the uguca module
-print("Generating stubs for the uguca module")
+MODULE_NAME = "uguca.puguca"
+OUTPUT_DIR = "python"
+ENUM_LOCATIONS = [
+    "SolverMethod:uguca.puguca",
+    "Format:uguca.puguca.io",
+]
 
 # change directory to root of the project where the .git folder is located
-current_dir = os.getcwd()
 while not os.path.exists(".git"):
     os.chdir("..")
     if os.getcwd() == "/":
         raise RuntimeError("Error: Could not find the root of the project")
 
-os.chdir(PATH_TO_COMPILED_EXTENSION)
-
-subprocess.run(
-    ["pybind11-stubgen", "-o", os.path.join(current_dir, PACKAGE_NAME), EXTENSION_NAME],
-    check=True,
-)
-
-# change back to the original directory
-os.chdir(current_dir)
+# Generate stubs for the uguca module
+print("Generating stubs for the uguca module")
+command = [sys.executable, "-m", "pybind11_stubgen", MODULE_NAME, "-o", OUTPUT_DIR]
+for location in ENUM_LOCATIONS:
+    command += ["--enum-class-locations", location]
+subprocess.run(command, check=True)
 
 # use black to format the generated stubs
 print("Formatting the generated stubs with black")
-subprocess.run(["black", PACKAGE_NAME], check=True)
+subprocess.run([sys.executable, "-m", "black", os.path.join(OUTPUT_DIR, "uguca")],
+               check=True)
