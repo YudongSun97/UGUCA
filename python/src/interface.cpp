@@ -58,6 +58,22 @@ void wrapInterface(py::module &mod) {
            py::arg("ts_factor") = 1)
       .def("maintainShearGapForce", &Interface::maintainShearGapForce);
 
+  py::class_<InterfaceLaw, std::shared_ptr<InterfaceLaw>, PyInterfaceLaw>(
+      mod, "InterfaceLaw")
+      .def(py::init<BaseMesh &>(), py::arg("mesh"),
+           py::keep_alive<1, 2>())
+      .def("getCohesion", &InterfaceLaw::getCohesion,
+           py::return_value_policy::reference)
+      .def("getInterface", &InterfaceLaw::getInterface,
+           py::return_value_policy::reference)
+      .def("getMesh", &InterfaceLaw::getMesh,
+           py::return_value_policy::reference)
+      .def("computeCohesiveForces",
+           [](InterfaceLaw &self, bool predicting = false,
+              unsigned int ts_factor = 1) {
+             self.computeCohesiveForces(predicting, ts_factor);
+           }, py::arg("predicting") = false, py::arg("ts_factor") = 1);
+
   py::class_<BimatInterface, std::shared_ptr<BimatInterface>, Interface>(
       mod, "BimatInterface")
       .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &, Material &,
@@ -85,22 +101,6 @@ void wrapInterface(py::module &mod) {
            py::arg("law"), py::arg("method") = _adaptive,
            py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
            py::keep_alive<1, 5>());
-
-  py::class_<InterfaceLaw, std::shared_ptr<InterfaceLaw>, PyInterfaceLaw>(
-      mod, "InterfaceLaw")
-      .def(py::init<BaseMesh &>(), py::arg("mesh"),
-           py::keep_alive<1, 2>())
-      .def("getCohesion", &InterfaceLaw::getCohesion,
-           py::return_value_policy::reference)
-      .def("getInterface", &InterfaceLaw::getInterface,
-           py::return_value_policy::reference)
-      .def("getMesh", &InterfaceLaw::getMesh,
-           py::return_value_policy::reference)
-      .def("computeCohesiveForces",
-           [](InterfaceLaw &self, bool predicting = false,
-              unsigned int ts_factor = 1) {
-             self.computeCohesiveForces(predicting, ts_factor);
-           }, py::arg("predicting") = false, py::arg("ts_factor") = 1);
 
   py::class_<BarrasLaw, InterfaceLaw, std::shared_ptr<BarrasLaw>>(mod,
                                                                   "BarrasLaw")
