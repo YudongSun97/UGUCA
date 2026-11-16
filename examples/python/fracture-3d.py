@@ -3,49 +3,71 @@ sys.path.append('../../build/python/')
 import uguca as ug
 import numpy as np
 
-lengths = [0.25, 0.25]
-nb_elements = [128, 128]
+# communicator for parallel simulation
+comm = ug.StaticCommunicatorMPI.getInstance()
+world_rank = comm.whoAmI()
 
-mesh = ug.SimpleMesh(Lx=lengths[0], Nx=nb_elements[0],
-                         Lz=lengths[1], Nz=nb_elements[1])
+# parameters (from fracture_3d_example.in)
+sim_name = 'fracture_3d_example'
+x_length = 0.25
+z_length = 0.25
+nb_x_elements = 128
+nb_z_elements = 128
+normal_load = 1e6
+a0 = 0.05
+duration = 4.5e-4
+tsf = 0.3
+dump_fields = 'cohesion,top_disp'
+nb_dumps = 60
 
-coords = mesh.getLocalCoords()
-print(coords.shape)
+# mesh
+mesh = ug.mesh.SimpleMesh(Lx=x_length, Nx=nb_x_elements,
+                         Lz=z_length, Nz=nb_z_elements)
 
-law = ug.BarrasLaw(mesh, 3.5e6, 2e-5)
+# interface law
+law = ug.interface.BarrasLaw(mesh, 1.2e6, 2e-5)
 
-top_mat = ug.Material(7e9, 0.33, 2000)
+# materials
+top_mat = ug.half_space.Material(3e9, 0.25, 1500)
 top_mat.readPrecomputedKernels()
 
-interface = ug.DefRigInterface(mesh, {ug.x, ug.y, ug.z}, top_mat, law)
+# interface
+interface = ug.interface.DefRigInterface(mesh, {ug.x, ug.y, ug.z}, top_mat, law)
 
-loads = interface.getLoad()
-loads.component(1)[:] = 1e6
+# external loading
+loads = interface.getLoad().array()
+loads[1, :] = normal_load
 
-total_duration = 4.5e-4
-time_factor = 0.3
-time_step = time_factor*interface.getStableTimeStep()
+# time step
+time_step = tsf * interface.getStableTimeStep()
+nb_time_steps = int(duration / time_step)
 interface.setTimeStep(time_step)
-interface.init(False)
 
-crack_length = 0.05
-indexes = np.where((np.abs(coords[0, :] - lengths[0]/2.) < crack_length/2.) &
-                   (np.abs(coords[2. :] - lengths[1]/2.) < crack_length/2.))[0]
-print(indexes)
-tau_max = law.getTauMax()
-tau_max[indexes] = 0.
+# initialization
+interface.init()
 
+# decreased strength for nucleation
+coords = mesh.getLocalCoords()
+tau_max = law.getTauMax().array()
+tau_max[(np.abs(coords[0, :] - x_length / 2.) < a0 / 2.) &
+        (np.abs(coords[2, :] - z_length / 2.) < a0 / 2.)] = 0.
 
-interface.initDump('fracture_3d_example', '.')
-interface.registerDumpFields('cohesion_0,cohesion_1,cohesion_2,top_disp_0,top_disp_1,top_disp_2')
+# dumping
+interface.initDump(sim_name, '.')
+interface.registerDumpFields(dump_fields)
 interface.dump(0, 0)
+dump_int = max(1, nb_time_steps // nb_dumps)
 
+# time stepping
+for s in range(1, nb_time_steps + 1):
+    if world_rank == 0:
+        print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
 
-nb_time_steps = int(total_duration/time_step)
+    # time integration
+    interface.advanceTimeStep()
 
-for s in range(nb_time_steps):
-    interface.advanceTimeStep(True)
+    # dump
+    if s % dump_int == 0:
+        interface.dump(s, s * time_step)
 
-    if s%60 == 0:
-        print(s)
-        interface.dump(s, s*time_step)
+comm.finalize()
