@@ -60,10 +60,6 @@ find_package(Git)
 # for KernelCollection to find kernels
 set(KERNELS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/kernels/")
 
-# config file
-configure_file(uca_config.hh.in
-  "${CMAKE_CURRENT_BINARY_DIR}/src/uca_config.hh" @ONLY)
-
 #===============================================================================
 # PERFORMANCE FEATURES
 #===============================================================================
@@ -92,6 +88,10 @@ endif (UCA_USE_MPI)
 #-------------------------------------------------------
 # VERBOSE:
 option(UCA_VERBOSE "write extra information to console" OFF)
+
+# config file
+configure_file(uca_config.hh.in
+  "${CMAKE_CURRENT_BINARY_DIR}/src/uca_config.hh" @ONLY)
 
 # ------------------------------------------------------
 set(UGUCA_INCLUDE_DIRS
