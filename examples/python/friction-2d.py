@@ -79,14 +79,15 @@ for s in range(1, nb_time_steps + 1):
     load[0, :] = mus_min * abs(normal_load) + s * time_step * shear_load_rate
 
     # switch between quasi-dynamic and dynamic
-    max_velo = velo[0, :].max(initial=0.)
+    # all ranks must take the same decision: use the maximum over all ranks
+    max_velo = comm.allReduce(velo[0, :].max(initial=0.), ug.MPI_MAX)
     if max_velo > dyn_velo_threshold:
-        if not dynamic_step:
+        if not dynamic_step and world_rank == 0:
             print(f"quasi-dynamic -> dynamic (s={s})")
         dynamic_step = True
         interface.advanceTimeStep(ug.dynamic)
     else:
-        if dynamic_step:
+        if dynamic_step and world_rank == 0:
             print(f"dynamic -> quasi-dynamic (s={s})")
         dynamic_step = False
         interface.advanceTimeStep(ug.quasi_dynamic)
