@@ -1,4 +1,5 @@
 #include "uca_common.hh"
+#include "static_communicator_mpi.hh"
 
 #include <pybind11/pybind11.h>
 
@@ -31,6 +32,17 @@ PYBIND11_MODULE(puguca, mod) {
       .value("z", SpatialDirection::_z)
       .value("spatial_dir_count", SpatialDirection::_spatial_dir_count)
       .export_values();
+
+  py::class_<StaticCommunicatorMPI,
+             std::unique_ptr<StaticCommunicatorMPI, py::nodelete>>(
+      mod, "StaticCommunicatorMPI")
+      .def_static("getInstance", &StaticCommunicatorMPI::getInstance,
+                  py::return_value_policy::reference)
+      .def("whoAmI", &StaticCommunicatorMPI::whoAmI)
+      .def("getNbProc", &StaticCommunicatorMPI::getNbProc)
+      .def("getRoot", &StaticCommunicatorMPI::getRoot)
+      .def("barrier", &StaticCommunicatorMPI::barrier)
+      .def("finalize", &StaticCommunicatorMPI::finalize);
 
   // Add submodules
   auto mesh_mod = mod.def_submodule("mesh", "mesh submodule");
