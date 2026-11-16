@@ -140,14 +140,17 @@ int main(int argc, char *argv[]) {
     for (int i=0;i<mesh.getNbLocalNodes(); ++i) {
       max_velo = std::max(max_velo,velo(i,0));
     }
-    if (max_velo > data.get<double>("dyn_velo_threshold")) {
-      if (!dynamic_step)
+    // all ranks must take the same decision: use the maximum over all ranks
+    double global_max_velo = 0.;
+    comm->allReduce(&max_velo, &global_max_velo, 1, MPI_MAX);
+    if (global_max_velo > data.get<double>("dyn_velo_threshold")) {
+      if (!dynamic_step && world_rank==0)
 	std::cout << "quasi-dynamic -> dynamic (s=" << s << ")" << std::endl;
       dynamic_step = true;
       interface.advanceTimeStep(_dynamic);     
     }
     else {
-      if (dynamic_step)
+      if (dynamic_step && world_rank==0)
 	std::cout << "dynamic -> quasi-dynamic (s=" << s << ")" << std::endl;
       dynamic_step = false;
       interface.advanceTimeStep(_quasi_dynamic);
