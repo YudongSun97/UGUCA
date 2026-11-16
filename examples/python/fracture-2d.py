@@ -3,6 +3,10 @@ sys.path.append('../../build/python/')
 import uguca as ug
 import numpy as np
 
+# communicator for parallel simulation
+comm = ug.StaticCommunicatorMPI.getInstance()
+world_rank = comm.whoAmI()
+
 # paramenters similar to fracture_2d_example.in
 sim_name = 'fracture_2d_example'
 length = 1.
@@ -58,9 +62,16 @@ dump_int = max(1, nb_time_steps // nb_dumps)
 interface.dump(0, 0)
 
 for s in range(1, nb_time_steps + 1):
-    print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
+
+    if world_rank == 0: # only one process prints
+        print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
     
     interface.advanceTimeStep()
 
     if s % dump_int == 0:
         interface.dump(s, s*time_step)
+
+if world_rank == 0:
+    print()
+
+comm.finalize()
