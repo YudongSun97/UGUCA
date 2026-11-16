@@ -3,59 +3,96 @@ sys.path.append('../../build/python/')
 
 import uguca as ug
 import numpy as np
-import sys
 
+# communicator for parallel simulation
+comm = ug.StaticCommunicatorMPI.getInstance()
+world_rank = comm.whoAmI()
+
+# parameters (from friction_2d_example.in)
+sim_name = 'friction_2d_example'
 length = 1.
 nb_elements = 1024
-
-mu_s = 0.8
-mu_k = 0.2
+shear_load_rate = 1e10  # way too fast, just illustration
+normal_load = -5e6
+mus_default = 0.8
+muk_default = 0.2
+dc = 1e-5
 mus_ampl = 0.15
+duration = 2.3e-4
+tsf = 0.4
+dyn_velo_threshold = 1  # quasi-dynamic: no real gain here, just for demonstration
+dump_fields = 'cohesion,top_disp,top_velo,mu_s'
+nb_dumps = 200
 
-mesh = ug.SimpleMesh(Lx=length, Nx=nb_elements)
+# mesh
+mesh = ug.mesh.SimpleMesh(Lx=length, Nx=nb_elements)
 
-coords = mesh.getLocalCoords()
+# constitutive interface law
+law = ug.interface.LinearCoulombFrictionLaw(mesh, mus_default, muk_default, dc)
 
-law = ug.LinearCoulombFrictionLaw(mesh, mu_s, mu_k, 1e-5)
-
-top_mat = ug.Material(7e9, 0.33, 2000)
+# materials
+top_mat = ug.half_space.Material(7e9, 0.33, 2000)
 top_mat.readPrecomputedKernels()
 
-interface = ug.UnimatShearInterface(mesh, {ug.x, ug.y},top_mat, law)
+# interface
+interface = ug.interface.UnimatShearInterface(mesh, {ug.x, ug.y},top_mat, law)
 
-total_duration = 2.3e-4
-time_factor = 0.4
-time_step = time_factor*interface.getStableTimeStep()
+# time step
+time_step = tsf * interface.getStableTimeStep()
+nb_time_steps = int(duration / time_step)
 interface.setTimeStep(time_step)
 
-mus = law.getMuS()
-mus[:] = mu_s + mus_ampl*(1.0*np.sin(2*coords[0, :]*np.pi) +
-                          0.5*np.cos(12*coords[0, :]*np.pi) +
-                          0.7*np.sin(18*coords[0, :]*np.pi))
+# heterogeneity in system: "random" strength
+coords = mesh.getLocalCoords()
+x = coords[0, :]
+mus = law.getMuS().array()
+mus[:] = mus_default + mus_ampl * (1.0 * np.sin(2 * x * np.pi)
+                                   + 0.5 * np.cos(12 * x * np.pi)
+                                   + 0.7 * np.sin(18 * x * np.pi))
+mus_min = mus.min(initial=np.inf)
+if world_rank == 0:
+    print(f"min mu_s: {mus_min}")
 
-mus_min = np.min(mus)
+# external loading
+load = interface.getLoad().array()
+load[0, :] = mus_min * abs(normal_load)
+load[1, :] = normal_load
 
+# initialization
+interface.init()
 
-normal_load = -5e6
-shear_load_rate = 1e10
-
-loads = interface.getLoad()
-loads[0, :] = mus_min*np.abs(normal_load)
-loads[1, :] = normal_load
-
-interface.init(False)
-
-interface.initDump('friction_2d_example', '.')
-interface.registerDumpFields('cohesion,top_disp,top_velo,mu_s')
+# dumping
+interface.initDump(sim_name, '.')
+interface.registerDumpFields(dump_fields)
 interface.dump(0, 0)
+dump_int = max(1, nb_time_steps // nb_dumps)
 
+# quasi-dynamic
+dynamic_step = False
+velo = interface.getTop().getVelo().array()
 
-nb_time_steps = int(total_duration/time_step)
+# time stepping
+for s in range(1, nb_time_steps + 1):
+    if world_rank == 0:
+        print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
 
-for s in range(nb_time_steps):
-    loads[0, :] = mus_min*np.abs(normal_load) + s*time_step*shear_load_rate 
-    interface.advanceTimeStep(True)
+    load[0, :] = mus_min * abs(normal_load) + s * time_step * shear_load_rate
 
-    if s%10 == 0:
-        print(s)
-        interface.dump(s, s*time_step)
+    # switch between quasi-dynamic and dynamic
+    max_velo = velo[0, :].max(initial=0.)
+    if max_velo > dyn_velo_threshold:
+        if not dynamic_step:
+            print(f"quasi-dynamic -> dynamic (s={s})")
+        dynamic_step = True
+        interface.advanceTimeStep(ug.dynamic)
+    else:
+        if dynamic_step:
+            print(f"dynamic -> quasi-dynamic (s={s})")
+        dynamic_step = False
+        interface.advanceTimeStep(ug.quasi_dynamic)
+
+    # dump
+    if s % dump_int == 0:
+        interface.dump(s, s * time_step)
+
+comm.finalize()
