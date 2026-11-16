@@ -3,50 +3,64 @@ sys.path.append('../../build/python/')
 import uguca as ug
 import numpy as np
 
+# paramenters similar to fracture_2d_example.in
+sim_name = 'fracture_2d_example'
 length = 1.
 nb_elements = 1024
+shear_load = 2e6
+normal_load = 1e6
+a0 = 0.05
+duration = 2.6e-4
+tsf = 0.2
+dump_fields = 'cohesion,top_disp,bot_disp,tau_max'
+nb_dumps = 200
 
-mesh = ug.SimpleMesh(Lx=length, Nx=nb_elements)
+# mesh
+mesh = ug.mesh.SimpleMesh(Lx=length, Nx=nb_elements)
 
-coords = mesh.getLocalCoords()
+# interface law
+law = ug.interface.BarrasLaw(mesh, 3.5e6, 2e-5)
 
-law = ug.BarrasLaw(mesh, 3.5e6, 2e-5)
-
-top_mat = ug.Material(7e9, 0.33, 2000)
+# materials
+top_mat = ug.half_space.Material(7e9, 0.33, 2000)
 top_mat.readPrecomputedKernels();
 
-bot_mat = ug.Material(5e9, 0.25, 1200)
+bot_mat = ug.half_space.Material(5e9, 0.25, 1200)
 bot_mat.readPrecomputedKernels()
 
-interface = ug.BimatInterface(mesh, {ug.x, ug.y},  top_mat, bot_mat, law)
+# interface
+interface = ug.interface.BimatInterface(mesh, {ug.x, ug.y},  top_mat, bot_mat, law)
 
+# external loads
 loads = interface.getLoad().array()
 
-loads[0, :] = 2e6
-loads[1, :] = 1e6
+loads[0, :] = shear_load
+loads[1, :] = normal_load
 
-total_duration = 2.6e-4
-time_factor = 0.4
-time_step = time_factor*interface.getStableTimeStep()
+# time step
+time_step = tsf * interface.getStableTimeStep()
+nb_time_steps = int(duration/time_step)
 interface.setTimeStep(time_step)
-interface.init(False)
 
-crack_length = 0.05
-indexes = np.where(np.abs(coords[0, :] - length/2.) < crack_length/2.)[0]
+# initialization
+interface.init()
 
+# decreased strength for nucleation
+coords = mesh.getLocalCoords()
 tau_max = law.getTauMax().array()
+indexes = np.abs(coords[0, :] - length/2.) < a0/2.
 tau_max[indexes] = 0.
 
-
-interface.initDump('fracture_2d_example', '.')
-interface.registerDumpFields('cohesion,top_disp,bot_disp,tau_max')
+# dumping
+interface.initDump(sim_name, '.')
+interface.registerDumpFields(dump_fields)
+dump_int = max(1, nb_time_steps // nb_dumps)
 interface.dump(0, 0)
 
-nb_time_steps = int(total_duration/time_step)
+for s in range(1, nb_time_steps + 1):
+    print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
+    
+    interface.advanceTimeStep()
 
-for s in range(nb_time_steps):
-    interface.advanceTimeStep(solver_method=ug.dynamic, ts_factor=1)
-
-    if s%10 == 0:
-        print(s)
+    if s % dump_int == 0:
         interface.dump(s, s*time_step)
