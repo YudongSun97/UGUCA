@@ -80,6 +80,7 @@ void HalfSpaceAdaptive::initConvolutions() {
 void HalfSpaceAdaptive::registerToRestart(Restart & restart) {
   //HalfSpaceQuasiDynamic::registerToRestart(restart); // does nothing but cause bug
   HalfSpaceDynamic::registerToRestart(restart);
+  restart.registerIO(this->name + "_previously_dynamic", this->previously_dynamic);
 }
 
 /* -------------------------------------------------------------------------- */
