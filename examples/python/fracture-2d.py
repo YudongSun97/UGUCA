@@ -19,6 +19,12 @@ tsf = 0.2
 dump_fields = 'cohesion,top_disp,bot_disp,tau_max'
 nb_dumps = 200
 
+# restart (as in fracture_2d_example.restart.in: to restart, set sim_name to
+# 'fracture_2d_example_restarted' and restart_step to a step that was dumped)
+restart_name = 'fracture_2d_example'
+nb_restarts = 4
+restart_step = None
+
 # mesh
 mesh = ug.mesh.SimpleMesh(Lx=length, Nx=nb_elements)
 
@@ -59,17 +65,40 @@ tau_max[indexes] = 0.
 interface.initDump(sim_name, '.')
 interface.registerDumpFields(dump_fields)
 dump_int = max(1, nb_time_steps // nb_dumps)
-interface.dump(0, 0)
+# setup of restart to dump
+restart = ug.io.Restart(sim_name, '.')
+interface.registerToRestart(restart)
+restart_int = max(1, nb_time_steps // nb_restarts)
 
-for s in range(1, nb_time_steps + 1):
+# time stepping
+s_start = 1
+
+# check if restart from file is required
+if restart_step is not None:
+    s_start = restart_step
+    # different from dumper not to overwrite it
+    restart_load = ug.io.Restart(restart)
+    restart_load.initIO(restart_name, '.')
+    restart_load.load(s_start)
+else:  # only dump when not restarted
+    interface.dump(0, 0)
+
+for s in range(s_start, nb_time_steps + 1):
 
     if world_rank == 0: # only one process prints
         print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
-    
+
     interface.advanceTimeStep()
 
     if s % dump_int == 0:
         interface.dump(s, s*time_step)
+
+    # dump restart
+    if s % restart_int == 0:
+        restart.dump(s)
+
+# dump restart
+restart.dump(nb_time_steps)
 
 if world_rank == 0:
     print()
