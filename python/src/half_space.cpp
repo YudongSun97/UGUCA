@@ -37,7 +37,7 @@ void wrapHalfSpace(py::module &mod) {
       .def("getCs", &Material::getCs)
       .def("getCr", &Material::getCr)
       .def("readPrecomputedKernels", &Material::readPrecomputedKernels,
-           "path"_a = global_kernel_path);
+           py::arg_v("path", global_kernel_path, "global_kernel_path"));
 
   py::class_<HalfSpace, std::shared_ptr<HalfSpace>, PyHalfSpace>(mod,
                                                                  "HalfSpace")
