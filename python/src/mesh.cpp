@@ -30,10 +30,16 @@ void wrapMesh(py::module &mod) {
       })
       .def("getNbLocalNodes", &BaseMesh::getNbLocalNodes)
       .def("getNbGlobalNodes", &BaseMesh::getNbGlobalNodes)
-      .def("getNbLocalNodesAlloc", &BaseMesh::getNbLocalNodesAlloc);
+      .def("getNbLocalNodesAlloc", &BaseMesh::getNbLocalNodesAlloc)
+      .def("getRoot", &BaseMesh::getRoot);
 
   py::class_<FFTableMesh, BaseMesh, std::shared_ptr<FFTableMesh>>(
-      mod, "FFTableMesh");
+      mod, "FFTableMesh")
+      .def("getNbGlobalNodes",
+           py::overload_cast<>(&FFTableMesh::getNbGlobalNodes, py::const_))
+      .def("getNbGlobalNodes",
+           py::overload_cast<int>(&FFTableMesh::getNbGlobalNodes, py::const_),
+           py::arg("d"));
 
   py::class_<DistributedFFTableMesh, FFTableMesh,
              std::shared_ptr<DistributedFFTableMesh>>(mod,
