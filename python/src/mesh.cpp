@@ -27,7 +27,9 @@ void wrapMesh(py::module &mod) {
       .def("getLocalCoords", [](BaseMesh &self) {
         py::array ret = py::cast(self.getLocalCoords().getStorage());
         return ret;
-      });
+      })
+      .def("getNbLocalNodes", &BaseMesh::getNbLocalNodes)
+      .def("getNbGlobalNodes", &BaseMesh::getNbGlobalNodes);
 
   py::class_<FFTableMesh, BaseMesh, std::shared_ptr<FFTableMesh>>(
       mod, "FFTableMesh");
