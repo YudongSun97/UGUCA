@@ -30,6 +30,8 @@ void wrapIo(py::module &mod) {
   py::class_<Dumper, BaseIO, std::shared_ptr<Dumper>>(mod, "Dumper")
       .def("initDump", &Dumper::initDump, py::arg("bname"), py::arg("path"), 
             py::arg("format") = BaseIO::Format::ASCII)
+      .def("registerDumpField", &Dumper::registerDumpField,
+            py::arg("field_name"))
       .def("registerDumpFields", &Dumper::registerDumpFields, 
             py::arg("field_names"), py::arg("delim") = ',')
       .def("dump", &Dumper::dump, py::arg("step"), py::arg("time"));
