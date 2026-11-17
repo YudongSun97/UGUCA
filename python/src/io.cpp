@@ -41,7 +41,8 @@ void wrapIo(py::module &mod) {
       .def(py::init<const std::string &, const std::string &,
                     const BaseIO::Format>(),
            py::arg("bname"), py::arg("path"),
-           py::arg("format") = BaseIO::Format::ASCII);
+           py::arg("format") = BaseIO::Format::ASCII)
+      .def(py::init<const Restart &>(), py::arg("other"), py::keep_alive<1, 2>());
 }
 
 } // namespace uguca_wrappers
