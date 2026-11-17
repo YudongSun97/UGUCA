@@ -29,7 +29,8 @@ void wrapMesh(py::module &mod) {
         return ret;
       })
       .def("getNbLocalNodes", &BaseMesh::getNbLocalNodes)
-      .def("getNbGlobalNodes", &BaseMesh::getNbGlobalNodes);
+      .def("getNbGlobalNodes", &BaseMesh::getNbGlobalNodes)
+      .def("getNbLocalNodesAlloc", &BaseMesh::getNbLocalNodesAlloc);
 
   py::class_<FFTableMesh, BaseMesh, std::shared_ptr<FFTableMesh>>(
       mod, "FFTableMesh");
@@ -42,8 +43,7 @@ void wrapMesh(py::module &mod) {
       mod, "SimpleMesh")
       .def(py::init<double, int>(), py::arg("Lx"), py::arg("Nx"))
       .def(py::init<double, int, double, int>(), py::arg("Lx"), py::arg("Nx"),
-           py::arg("Lz"), py::arg("Nz"))
-      .def("getNbLocalNodesAlloc", &SimpleMesh::getNbLocalNodesAlloc);
+           py::arg("Lz"), py::arg("Nz"));
 
   py::class_<NodalField, std::shared_ptr<NodalField>>(mod, "NodalField")
       .def(py::init<BaseMesh &, std::set<int>, const std::string &>(),
