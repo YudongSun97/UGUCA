@@ -129,6 +129,7 @@ int main(int argc, char *argv[]) {
     Restart restart_load = restart;
     restart_load.initIO(data.get<std::string>("restart_name"),".");
     restart_load.load(s);
+    s += 1; // the checkpoint holds the state after step s
   }
   else { // only dump when not restarted
     interface.dump(0,0);

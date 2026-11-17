@@ -34,7 +34,7 @@ a0 = 0.05
 
 # duration and time stepping
 duration = 2.6e-4
-tsf = 0.4 # time step factor
+tsf = 0.2 # time step factor
 
 # dumping
 dump_fields = cohesion,top_disp,bot_disp,tau_max
@@ -42,5 +42,5 @@ nb_dumps = 200
 
 # restart
 restart_name = fracture_2d_example
-restart_step = 214
+restart_step = 429
 nb_restarts = 1

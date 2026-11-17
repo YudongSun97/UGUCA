@@ -20,7 +20,7 @@ dump_fields = 'cohesion,top_disp,bot_disp,tau_max'
 nb_dumps = 200
 
 # restart (as in fracture_2d_example.restart.in: to restart, set sim_name to
-# 'fracture_2d_example_restarted' and restart_step to a step that was dumped)
+# 'fracture_2d_example_restarted' and restart_step to a step where a restart was dumped (e.g. 429))
 restart_name = 'fracture_2d_example'
 nb_restarts = 4
 restart_step = None
@@ -80,6 +80,7 @@ if restart_step is not None:
     restart_load = ug.io.Restart(restart)
     restart_load.initIO(restart_name, '.')
     restart_load.load(s_start)
+    s_start += 1  # the checkpoint holds the state after step s_start
 else:  # only dump when not restarted
     interface.dump(0, 0)
 
