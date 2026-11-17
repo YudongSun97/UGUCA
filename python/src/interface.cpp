@@ -44,6 +44,8 @@ void wrapInterface(py::module &mod) {
       .def("init", &Interface::init,
            py::arg("velocity_initial_conditions") = false)
       .def("setTimeStep", &Interface::setTimeStep)
+      .def("initPredictorCorrector", &Interface::initPredictorCorrector,
+           py::arg("iterations") = 1)
       .def("getStableTimeStep", &Interface::getStableTimeStep)
       .def("advanceTimeStep", &Interface::advanceTimeStep,
            py::arg("solver_method") = _dynamic, py::arg("ts_factor") = 1)
