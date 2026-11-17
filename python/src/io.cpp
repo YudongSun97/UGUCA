@@ -23,7 +23,8 @@ void wrapIo(py::module &mod) {
       .value("Binary", BaseIO::Format::Binary);
 
   py::class_<BaseIO, std::shared_ptr<BaseIO>>(mod, "BaseIO")
-      .def("initIO", &BaseIO::initIO)
+      .def("initIO", &BaseIO::initIO, py::arg("bname"), py::arg("path"),
+           py::arg("format") = BaseIO::Format::ASCII)
       .def("load", &BaseIO::load, py::arg("step"))
       .def("dump", &BaseIO::dump, py::arg("step"), py::arg("time") = 0.);
 
