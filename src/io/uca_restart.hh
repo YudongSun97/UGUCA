@@ -54,6 +54,11 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
 
+  // keep BaseIO::registerIO (fields and histories) visible next to the new overload
+  using BaseIO::registerIO;
+  // register a boolean flag that is part of the state
+  void registerIO(const std::string & name, bool & flag);
+  
   virtual void dump(unsigned long long step, double time = 0.);
   virtual void load(unsigned long long step);
   
@@ -70,6 +75,8 @@ public:
  /* Class Members                                                            */
  /* ------------------------------------------------------------------------ */
 protected:
+  // registered boolean flags
+  std::map<std::string, bool *> registered_flags;
 };
 
 __END_UGUCA__

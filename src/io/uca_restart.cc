@@ -66,6 +66,11 @@ std::string Restart::getFilePath(const std::string & name, unsigned int number) 
 }
 
 /* -------------------------------------------------------------------------- */
+void Restart::registerIO(const std::string & name, bool & flag) {
+  this->registered_flags[name] = &flag;
+}
+
+/* -------------------------------------------------------------------------- */
 void Restart::dump(unsigned long long step, double /*time*/) {
 
   if (!this->initiated) return;
@@ -86,6 +91,15 @@ void Restart::dump(unsigned long long step, double /*time*/) {
   }
   
   BaseIO::dump(step);
+
+  // flags (stored as 0 or 1)
+  for (auto & flag : this->registered_flags) {
+    std::fstream * file = this->openFile(this->getFilePath(flag.first, step), std::ios::out);
+    double value = *(flag.second) ? 1. : 0.;
+    this->write(file, &value, 1);
+    file->close();
+    delete file;
+  }
 
   this->closeFiles(true);
 }
@@ -111,6 +125,16 @@ void Restart::load(unsigned long long step) {
   }
 
   BaseIO::load(step);
+
+  // flags (stored as 0 or 1)
+  for (auto & flag : this->registered_flags) {
+    std::fstream * file = this->openFile(this->getFilePath(flag.first, step), std::ios::in);
+    double value = 0.;
+    this->read(file, &value, 1);
+    *(flag.second) = (value != 0.);
+    file->close();
+    delete file;
+  }
 
   this->closeFiles(true);
 }
