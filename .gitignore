@@ -3,6 +3,7 @@
 build*
 simulations
 *-DataFiles*
+*-restart
 *.coords
 *.fields
 *.info
