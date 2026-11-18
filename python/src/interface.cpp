@@ -11,6 +11,7 @@
 #include "linear_shear_cohesive_law.hh"
 #include "material.hh"
 #include "nodal_field.hh"
+#include "rate_and_state_law.hh"
 #include "uca_base_mesh.hh"
 #include "uca_dumper.hh"
 #include "uca_fftable_mesh.hh"
@@ -161,6 +162,43 @@ void wrapInterface(py::module &mod) {
            py::return_value_policy::reference_internal)
       .def("getTaur", &LinearShearCohesiveLaw::getTaur,
            py::return_value_policy::reference_internal);
+
+  // ---------------
+  // RateAndStateLaw
+  // ---------------
+  py::class_<RateAndStateLaw, InterfaceLaw, std::shared_ptr<RateAndStateLaw>>
+      rate_and_state_law(mod, "RateAndStateLaw");
+
+  // nested in the class, as RateAndStateLaw::EvolutionLaw in C++
+  py::enum_<RateAndStateLaw::EvolutionLaw>(rate_and_state_law, "EvolutionLaw")
+      .value("AgingLaw", RateAndStateLaw::EvolutionLaw::AgingLaw)
+      .value("SlipLaw", RateAndStateLaw::EvolutionLaw::SlipLaw)
+      .value("SlipLawWithStrongRateWeakening",
+             RateAndStateLaw::EvolutionLaw::SlipLawWithStrongRateWeakening);
+
+  rate_and_state_law
+      .def(py::init<BaseMesh &, double, double, double, double, double, double,
+                    RateAndStateLaw::EvolutionLaw, bool, double,
+                    SpatialDirection, const std::string &>(),
+           py::arg("mesh"), py::arg("a_default"), py::arg("b_default"),
+           py::arg("Dc_default"), py::arg("V0"), py::arg("f0"),
+           py::arg("theta_default"),
+           py::arg("evolution_law") = RateAndStateLaw::EvolutionLaw::AgingLaw,
+           py::arg("predictor_corrector") = true,
+           py::arg("plate_velocity") = 0.0,
+           py::arg("slip_direction") = _x,
+           py::arg("name") = "rslaw",
+           py::keep_alive<1, 2>())
+      .def("init", &RateAndStateLaw::init)
+      .def("getTheta", &RateAndStateLaw::getTheta,
+           py::return_value_policy::reference_internal)
+      .def("getA", &RateAndStateLaw::getA,
+           py::return_value_policy::reference_internal)
+      .def("getB", &RateAndStateLaw::getB,
+           py::return_value_policy::reference_internal)
+      .def("getVw", &RateAndStateLaw::getVw,
+           py::return_value_policy::reference_internal)
+      .def("setFw", &RateAndStateLaw::setFw, py::arg("fw"));
 }
 
 } // namespace uguca_wrappers
