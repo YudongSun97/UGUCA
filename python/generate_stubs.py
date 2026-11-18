@@ -21,6 +21,8 @@ OUTPUT_DIR = "python"
 ENUM_LOCATIONS = [
     "SolverMethod:uguca.puguca",
     "Format:uguca.puguca.io",
+    "SpatialDirection:uguca.puguca",
+    "EvolutionLaw:uguca.puguca.interface.RateAndStateLaw",
 ]
 
 # change directory to root of the project where the .git folder is located
