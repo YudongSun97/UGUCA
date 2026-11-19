@@ -56,11 +56,8 @@ def compare_station(full_path, bname, x_interest, y_interest):
   cohesion = cohesion[:, 0]
   
   params = {
-    'text.latex.preamble': [
-        r'\usepackage{siunitx}',
-        r'\usepackage{sfmath}',
-        r'\sisetup{detect-family = true}',
-        r'\usepackage{amsmath}'],
+    'text.latex.preamble': r'\usepackage{siunitx} \usepackage{sfmath} '
+                           r'\sisetup{detect-family = true} \usepackage{amsmath}',
     'font.family': 'sans-serif',
     'font.sans-serif': ['Helvetica']
   }
