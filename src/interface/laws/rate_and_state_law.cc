@@ -313,10 +313,10 @@ void RateAndStateLaw::computeTheta(NodalField & target,
       }
       break;
     }
-    break;
-    std::string message = "[ERROR] RateAndStateLaw found unsupported evolution law option.";
-    std::cerr << message << std::endl;
-    throw message;
+    default:
+      std::string message = "[ERROR] RateAndStateLaw found unsupported evolution law option.";
+      std::cerr << message << std::endl;
+      throw message;
   }
 }
 
