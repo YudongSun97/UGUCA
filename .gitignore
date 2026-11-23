@@ -6,6 +6,7 @@ simulations
 # hidden files/folders except .gitignore
 .*
 !.gitignore
+!.clang-format
 !.gitlab-ci.yml
 !tools/.headers_for_cmake.txt
 !tools/.headers_for_c.txt
