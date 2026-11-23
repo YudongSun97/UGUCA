@@ -1,6 +1,8 @@
-#include <pybind11/pybind11.h>
+#include <nanobind/nanobind.h>
+#include <nanobind/trampoline.h>
+#include <nanobind/stl/set.h>
+#include <nanobind/stl/string.h>
 
-#include "cast.hh"
 #include "interface.hh"
 
 #include "barras_law.hh"
@@ -17,135 +19,157 @@
 #include "uca_fftable_mesh.hh"
 #include "unimat_shear_interface.hh"
 
-namespace py = pybind11;
+namespace nb = nanobind;
 
 namespace uguca {
 
 namespace uguca_wrappers {
 
-using namespace py::literals;
+using namespace nb::literals;
 
+// lets Python classes derive from InterfaceLaw and implement its pure virtual method
 class PyInterfaceLaw : public InterfaceLaw {
 public:
-  using InterfaceLaw::InterfaceLaw;
+  NB_TRAMPOLINE(InterfaceLaw, 1); // 1 = number of virtual methods overridable from Python
 
   void computeCohesiveForces(bool predicting = false,
                              unsigned int ts_factor = 1) override {
-    // NOLINTNEXTLINE
-    PYBIND11_OVERRIDE_PURE(void, InterfaceLaw, computeCohesiveForces,
-                           predicting, ts_factor);
+    NB_OVERRIDE_PURE(computeCohesiveForces, predicting, ts_factor);
   }
 };
 
-void wrapInterface(py::module &mod) {
-  py::class_<Interface, std::shared_ptr<Interface>, Dumper>(mod, "Interface")
-      .def("getLoad", &Interface::getLoad, py::return_value_policy::reference_internal)
+// ---------------------------------------------------------------------------
+// Garbage collection of interfaces
+//
+// An interface keeps its law alive (keep_alive in the constructors below), but
+// that reference is stored inside nanobind, where Python's garbage collector
+// cannot see it. With a law written in Python, this creates a cycle the
+// collector cannot break:
+//   interface -> law (keep_alive) -> its Python class -> computeCohesiveForces
+//   -> the script's globals -> interface
+// tp_traverse tells the collector about the interface -> law reference, so the
+// cycle can be collected (the other objects in it know how to clear themselves).
+
+// Interface::law is protected; a pointer to it can be taken from a derived class
+struct InterfaceLawAccess : Interface {
+  static InterfaceLaw * get(Interface & interface) {
+    return interface.*(&InterfaceLawAccess::law);
+  }
+};
+
+static int interface_tp_traverse(PyObject * self, visitproc visit, void * arg) {
+  Py_VISIT(Py_TYPE(self)); // heap types must visit their type
+  if (!nb::inst_ready(self))
+    return 0;
+  Interface * interface = nb::inst_ptr<Interface>(self);
+  // Python object of the law, or nothing if the law has none
+  nb::object law = nb::find(InterfaceLawAccess::get(*interface));
+  Py_VISIT(law.ptr());
+  return 0;
+}
+
+static PyType_Slot interface_slots[] = {
+    {Py_tp_traverse, (void *)interface_tp_traverse},
+    {0, nullptr}};
+
+void wrapInterface(nb::module_ & mod) {
+  nb::class_<Interface, Dumper>(mod, "Interface", nb::type_slots(interface_slots))
+      .def("getLoad", &Interface::getLoad, nb::rv_policy::reference_internal)
       .def("getCohesion", &Interface::getCohesion,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("init", &Interface::init,
-           py::arg("velocity_initial_conditions") = false)
+           nb::arg("velocity_initial_conditions") = false)
       .def("setTimeStep", &Interface::setTimeStep)
       .def("registerToRestart", &Interface::registerToRestart,
-           py::arg("restart"), py::keep_alive<2, 1>())
+           nb::arg("restart"), nb::keep_alive<2, 1>())
       .def("initPredictorCorrector", &Interface::initPredictorCorrector,
-           py::arg("iterations") = 1)
+           nb::arg("iterations") = 1)
       .def("getStableTimeStep", &Interface::getStableTimeStep)
       .def("advanceTimeStep", &Interface::advanceTimeStep,
-           py::arg("solver_method") = _dynamic, py::arg("ts_factor") = 1)
-      .def("getTop", &Interface::getTop, py::return_value_policy::reference_internal)
-      .def("getBot", &Interface::getBot, py::return_value_policy::reference_internal)
-      .def("computeGap",
-           [](Interface &self, NodalField &gap, bool predicting) {
-             self.computeGap(gap, predicting);
-           }, py::arg("gap"), py::arg("predicting") = false)
-      .def("closingNormalGapForce", &Interface::closingNormalGapForce,
-           py::arg("close_force"), py::arg("predicting") = false,
-           py::arg("ts_factor") = 1)
+           nb::arg("solver_method") = _dynamic, nb::arg("ts_factor") = 1)
+      .def("getTop", &Interface::getTop, nb::rv_policy::reference_internal)
+      .def("getBot", &Interface::getBot, nb::rv_policy::reference_internal)
+      .def("computeGap", [](Interface & self, NodalField & gap, bool predicting) { self.computeGap(gap, predicting); }, nb::arg("gap"), nb::arg("predicting") = false)
+      .def("closingNormalGapForce", &Interface::closingNormalGapForce, nb::arg("close_force"), nb::arg("predicting") = false, nb::arg("ts_factor") = 1)
       .def("maintainShearGapForce", &Interface::maintainShearGapForce);
 
-  py::class_<InterfaceLaw, std::shared_ptr<InterfaceLaw>, PyInterfaceLaw>(
+  nb::class_<InterfaceLaw, PyInterfaceLaw>(
       mod, "InterfaceLaw")
-      .def(py::init<BaseMesh &>(), py::arg("mesh"),
-           py::keep_alive<1, 2>())
+      .def(nb::init<BaseMesh &>(), nb::arg("mesh"),
+           nb::keep_alive<1, 2>())
       .def("getCohesion", &InterfaceLaw::getCohesion,
-           py::return_value_policy::reference)
+           nb::rv_policy::reference)
       .def("getInterface", &InterfaceLaw::getInterface,
-           py::return_value_policy::reference)
+           nb::rv_policy::reference)
       .def("getMesh", &InterfaceLaw::getMesh,
-           py::return_value_policy::reference)
-      .def("computeCohesiveForces",
-           [](InterfaceLaw &self, bool predicting = false,
-              unsigned int ts_factor = 1) {
-             self.computeCohesiveForces(predicting, ts_factor);
-           }, py::arg("predicting") = false, py::arg("ts_factor") = 1);
+           nb::rv_policy::reference)
+      .def("computeCohesiveForces", [](InterfaceLaw & self, bool predicting = false, unsigned int ts_factor = 1) { self.computeCohesiveForces(predicting, ts_factor); }, nb::arg("predicting") = false, nb::arg("ts_factor") = 1);
 
-  py::class_<BimatInterface, std::shared_ptr<BimatInterface>, Interface>(
-      mod, "BimatInterface")
-      .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &, Material &,
+  nb::class_<BimatInterface, Interface>(
+      mod, "BimatInterface", nb::type_slots(interface_slots))
+      .def(nb::init<FFTableMesh &, SpatialDirectionSet, Material &, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
-           py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("bot_material"), py::arg("law"),
-           py::arg("method") = _adaptive,
-           py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
-           py::keep_alive<1, 5>(), py::keep_alive<1, 6>());
+           nb::arg("mesh"), nb::arg("components"), nb::arg("top_material"),
+           nb::arg("bot_material"), nb::arg("law"),
+           nb::arg("method") = _adaptive,
+           nb::keep_alive<1, 2>(), nb::keep_alive<1, 4>(),
+           nb::keep_alive<1, 5>(), nb::keep_alive<1, 6>());
 
-  py::class_<UnimatShearInterface, std::shared_ptr<UnimatShearInterface>,
-             Interface>(mod, "UnimatShearInterface")
-      .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
+  nb::class_<UnimatShearInterface, Interface>(
+      mod, "UnimatShearInterface", nb::type_slots(interface_slots))
+      .def(nb::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
-           py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _adaptive,
-           py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
-           py::keep_alive<1, 5>());
+           nb::arg("mesh"), nb::arg("components"), nb::arg("top_material"),
+           nb::arg("law"), nb::arg("method") = _adaptive,
+           nb::keep_alive<1, 2>(), nb::keep_alive<1, 4>(),
+           nb::keep_alive<1, 5>());
 
-  py::class_<DefRigInterface, std::shared_ptr<DefRigInterface>,
-             Interface>(mod, "DefRigInterface")
-      .def(py::init<FFTableMesh &, SpatialDirectionSet, Material &,
+  nb::class_<DefRigInterface, Interface>(
+      mod, "DefRigInterface", nb::type_slots(interface_slots))
+      .def(nb::init<FFTableMesh &, SpatialDirectionSet, Material &,
                     InterfaceLaw &, const SolverMethod &>(),
-           py::arg("mesh"), py::arg("components"), py::arg("top_material"),
-           py::arg("law"), py::arg("method") = _adaptive,
-           py::keep_alive<1, 2>(), py::keep_alive<1, 4>(),
-           py::keep_alive<1, 5>());
+           nb::arg("mesh"), nb::arg("components"), nb::arg("top_material"),
+           nb::arg("law"), nb::arg("method") = _adaptive,
+           nb::keep_alive<1, 2>(), nb::keep_alive<1, 4>(),
+           nb::keep_alive<1, 5>());
 
-  py::class_<BarrasLaw, InterfaceLaw, std::shared_ptr<BarrasLaw>>(mod,
-                                                                  "BarrasLaw")
-      .def(py::init<BaseMesh &, double, double, std::string &>(),
-           py::arg("mesh"), py::arg("tau_max_default"),
-           py::arg("delta_c_default"), py::arg("name") = "blaw",
-           py::keep_alive<1, 2>())
+  nb::class_<BarrasLaw, InterfaceLaw>(mod,
+                                      "BarrasLaw")
+      .def(nb::init<BaseMesh &, double, double, const std::string &>(),
+           nb::arg("mesh"), nb::arg("tau_max_default"),
+           nb::arg("delta_c_default"), nb::arg("name") = "blaw",
+           nb::keep_alive<1, 2>())
       .def("getTauMax", &BarrasLaw::getTauMax,
-           py::return_value_policy::reference_internal)
-      .def("getDc", &BarrasLaw::getDc, py::return_value_policy::reference_internal);
+           nb::rv_policy::reference_internal)
+      .def("getDc", &BarrasLaw::getDc, nb::rv_policy::reference_internal);
 
-  py::class_<LinearCoulombFrictionLaw, InterfaceLaw,
-             std::shared_ptr<LinearCoulombFrictionLaw>>(
+  nb::class_<LinearCoulombFrictionLaw, InterfaceLaw>(
       mod, "LinearCoulombFrictionLaw")
       .def(
-          py::init<BaseMesh &, double, double, double, double, std::string &>(),
-          py::arg("mesh"), py::arg("mu_s_default"), py::arg("mu_k_default"),
-          py::arg("d_c_default"), py::arg("char_reg_time") = 0.,
-          py::arg("name") = "lcflaw",
-           py::keep_alive<1, 2>())
+          nb::init<BaseMesh &, double, double, double, double, const std::string &>(),
+          nb::arg("mesh"), nb::arg("mu_s_default"), nb::arg("mu_k_default"),
+          nb::arg("d_c_default"), nb::arg("char_reg_time") = 0.,
+          nb::arg("name") = "lcflaw",
+          nb::keep_alive<1, 2>())
       .def("getMuS", &LinearCoulombFrictionLaw::getMuS,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getMuK", &LinearCoulombFrictionLaw::getMuK,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getDc", &LinearCoulombFrictionLaw::getDc,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getCharacteristicTime",
            &LinearCoulombFrictionLaw::getCharacteristicTime,
-           py::return_value_policy::reference_internal);
+           nb::rv_policy::reference_internal);
 
   // ----------------------
   // LinearShearCohesiveLaw
   // ----------------------
-  py::class_<LinearShearCohesiveLaw, InterfaceLaw,
-             std::shared_ptr<LinearShearCohesiveLaw>>(mod,
-                                                      "LinearShearCohesiveLaw")
-      .def(py::init<BaseMesh &, double, double, double, std::string &>(),
-           py::arg("mesh"), py::arg("Gc_default"), py::arg("tau_c_default"),
-           py::arg("tau_r_default") = 0., py::arg("name") = "lsclaw",
-           py::keep_alive<1, 2>(),
+  nb::class_<LinearShearCohesiveLaw, InterfaceLaw>(mod,
+                                                   "LinearShearCohesiveLaw")
+      .def(nb::init<BaseMesh &, double, double, double, const std::string &>(),
+           nb::arg("mesh"), nb::arg("Gc_default"), nb::arg("tau_c_default"),
+           nb::arg("tau_r_default") = 0., nb::arg("name") = "lsclaw",
+           nb::keep_alive<1, 2>(),
            R"pbdoc(
            Linear shear cohesive law.
 
@@ -157,48 +181,49 @@ void wrapInterface(py::module &mod) {
                name (str): Name of the law.
             )pbdoc")
       .def("getGc", &LinearShearCohesiveLaw::getGc,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getTauc", &LinearShearCohesiveLaw::getTauc,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getTaur", &LinearShearCohesiveLaw::getTaur,
-           py::return_value_policy::reference_internal);
+           nb::rv_policy::reference_internal);
 
   // ---------------
   // RateAndStateLaw
   // ---------------
-  py::class_<RateAndStateLaw, InterfaceLaw, std::shared_ptr<RateAndStateLaw>>
+  nb::class_<RateAndStateLaw, InterfaceLaw>
       rate_and_state_law(mod, "RateAndStateLaw");
 
   // nested in the class, as RateAndStateLaw::EvolutionLaw in C++
-  py::enum_<RateAndStateLaw::EvolutionLaw>(rate_and_state_law, "EvolutionLaw")
+  nb::enum_<RateAndStateLaw::EvolutionLaw>(rate_and_state_law, "EvolutionLaw")
       .value("AgingLaw", RateAndStateLaw::EvolutionLaw::AgingLaw)
       .value("SlipLaw", RateAndStateLaw::EvolutionLaw::SlipLaw)
       .value("SlipLawWithStrongRateWeakening",
              RateAndStateLaw::EvolutionLaw::SlipLawWithStrongRateWeakening);
 
   rate_and_state_law
-      .def(py::init<BaseMesh &, double, double, double, double, double, double,
+      .def(nb::init<BaseMesh &, double, double, double, double, double, double,
                     RateAndStateLaw::EvolutionLaw, bool, double,
                     SpatialDirection, const std::string &>(),
-           py::arg("mesh"), py::arg("a_default"), py::arg("b_default"),
-           py::arg("Dc_default"), py::arg("V0"), py::arg("f0"),
-           py::arg("theta_default"),
-           py::arg("evolution_law") = RateAndStateLaw::EvolutionLaw::AgingLaw,
-           py::arg("predictor_corrector") = true,
-           py::arg("plate_velocity") = 0.0,
-           py::arg("slip_direction") = _x,
-           py::arg("name") = "rslaw",
-           py::keep_alive<1, 2>())
+           nb::arg("mesh"), nb::arg("a_default"), nb::arg("b_default"),
+           nb::arg("Dc_default"), nb::arg("V0"), nb::arg("f0"),
+           nb::arg("theta_default"),
+           nb::arg("evolution_law").sig("RateAndStateLaw.EvolutionLaw.AgingLaw") =
+               RateAndStateLaw::EvolutionLaw::AgingLaw,
+           nb::arg("predictor_corrector") = true,
+           nb::arg("plate_velocity") = 0.0,
+           nb::arg("slip_direction").sig("uguca.puguca.SpatialDirection.x") = _x,
+           nb::arg("name") = "rslaw",
+           nb::keep_alive<1, 2>())
       .def("init", &RateAndStateLaw::init)
       .def("getTheta", &RateAndStateLaw::getTheta,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getA", &RateAndStateLaw::getA,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getB", &RateAndStateLaw::getB,
-           py::return_value_policy::reference_internal)
+           nb::rv_policy::reference_internal)
       .def("getVw", &RateAndStateLaw::getVw,
-           py::return_value_policy::reference_internal)
-      .def("setFw", &RateAndStateLaw::setFw, py::arg("fw"));
+           nb::rv_policy::reference_internal)
+      .def("setFw", &RateAndStateLaw::setFw, nb::arg("fw"));
 }
 
 } // namespace uguca_wrappers

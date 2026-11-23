@@ -211,16 +211,20 @@ endif()
 #------------------------------------------------------------------------ #
 # Python Wrapper                                                          #
 # ----------------------------------------------------------------------- #
-option (UCA_PYTHON "use pybind library" OFF)
+option (UCA_PYTHON "build the Python bindings (nanobind)" OFF)
 
 if(UCA_PYTHON)
+  # Development.SABIModule: needed for the stable ABI (one module for all Python >= 3.12)
+  find_package(Python 3.12 REQUIRED
+    COMPONENTS Interpreter Development.Module Development.SABIModule)
+
   include(FetchContent)
   FetchContent_Declare(
-    pybind11
-    GIT_REPOSITORY https://github.com/pybind/pybind11
-    GIT_TAG        v2.11.1
+    nanobind
+    GIT_REPOSITORY https://github.com/wjakob/nanobind
+    GIT_TAG        v2.15.0
   )
 
-  FetchContent_MakeAvailable(pybind11)
+  FetchContent_MakeAvailable(nanobind)
   add_subdirectory(python) 
 endif(UCA_PYTHON)

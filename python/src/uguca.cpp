@@ -1,18 +1,18 @@
 #include "uca_common.hh"
 #include "static_communicator_mpi.hh"
 
-#include <pybind11/pybind11.h>
+#include <nanobind/nanobind.h>
 
-namespace py = pybind11;
+namespace nb = nanobind;
 
 namespace uguca {
 
 namespace uguca_wrappers {
 
-void wrapMesh(py::module &mod);
-void wrapIo(py::module &mod);
-void wrapHalfSpace(py::module &mod);
-void wrapInterface(py::module &mod);
+void wrapMesh(nb::module_ & mod);
+void wrapIo(nb::module_ & mod);
+void wrapHalfSpace(nb::module_ & mod);
+void wrapInterface(nb::module_ & mod);
 
 } // namespace uguca_wrappers
 
@@ -24,44 +24,43 @@ static MPI_Op toMPIOp(ReduceOperation op) {
   return op == ReduceOperation::max ? MPI_MAX : MPI_MIN;
 }
 
-PYBIND11_MODULE(puguca, mod) {
+NB_MODULE(puguca, mod) {
   mod.doc() = "python module of uguca";
 
-  py::enum_<SolverMethod>(mod, "SolverMethod")
+  nb::enum_<SolverMethod>(mod, "SolverMethod")
       .value("static", SolverMethod::_static)
       .value("quasi_dynamic", SolverMethod::_quasi_dynamic)
       .value("dynamic", SolverMethod::_dynamic)
       .value("adaptive", SolverMethod::_adaptive)
       .export_values();
 
-  py::enum_<SpatialDirection>(mod, "SpatialDirection")
+  // is_arithmetic: the values behave as integers (IntEnum), so that sets such
+  // as {x, y} convert to SpatialDirectionSet (std::set<int>)
+  nb::enum_<SpatialDirection>(mod, "SpatialDirection", nb::is_arithmetic())
       .value("x", SpatialDirection::_x)
       .value("y", SpatialDirection::_y)
       .value("z", SpatialDirection::_z)
       .value("spatial_dir_count", SpatialDirection::_spatial_dir_count)
       .export_values();
 
-  py::enum_<ReduceOperation>(mod, "ReduceOperation")
+  nb::enum_<ReduceOperation>(mod, "ReduceOperation")
       .value("MPI_MAX", ReduceOperation::max)
       .value("MPI_MIN", ReduceOperation::min)
       .export_values();
 
-  py::class_<StaticCommunicatorMPI,
-             std::unique_ptr<StaticCommunicatorMPI, py::nodelete>>(
-      mod, "StaticCommunicatorMPI")
+  // singleton: Python only gets references to it and never deletes it
+  nb::class_<StaticCommunicatorMPI>(mod, "StaticCommunicatorMPI")
       .def_static("getInstance", &StaticCommunicatorMPI::getInstance,
-                  py::return_value_policy::reference)
+                  nb::rv_policy::reference)
       .def("whoAmI", &StaticCommunicatorMPI::whoAmI)
       .def("getNbProc", &StaticCommunicatorMPI::getNbProc)
       .def("getRoot", &StaticCommunicatorMPI::getRoot)
       .def("barrier", &StaticCommunicatorMPI::barrier)
       .def("finalize", &StaticCommunicatorMPI::finalize)
-      .def("allReduce",
-           [](StaticCommunicatorMPI &self, double value, ReduceOperation op) {
+      .def("allReduce", [](StaticCommunicatorMPI & self, double value, ReduceOperation op) {
              double result = 0.;
              self.allReduce(&value, &result, 1, toMPIOp(op));
-             return result;
-           }, py::arg("value"), py::arg("op"));
+             return result; }, nb::arg("value"), nb::arg("op"));
 
   // Add submodules
   auto mesh_mod = mod.def_submodule("mesh", "mesh submodule");

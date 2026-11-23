@@ -1,55 +1,55 @@
-#include <pybind11/pybind11.h>
-
-#include "cast.hh"
+#include <nanobind/nanobind.h>
+#include <nanobind/trampoline.h>
+#include <nanobind/stl/set.h>
+#include <nanobind/stl/string.h>
 
 #include "half_space.hh"
 #include "material.hh"
 #include "uca_fftable_mesh.hh"
 
-namespace py = pybind11;
+namespace nb = nanobind;
 
 namespace uguca {
 
 namespace uguca_wrappers {
 
-using namespace py::literals;
+using namespace nb::literals;
 
+// lets Python classes derive from HalfSpace and implement its pure virtual method
 class PyHalfSpace : public HalfSpace {
 public:
-  using HalfSpace::HalfSpace;
+  NB_TRAMPOLINE(HalfSpace, 1); // 1 = number of virtual methods overridable from Python
 
   void computeStressFourierCoeff(bool predicting = false,
                                  bool correcting = false,
                                  SolverMethod sm = _dynamic,
                                  unsigned int ts_factor = 1) override {
-    // NOLINTNEXTLINE
-    PYBIND11_OVERRIDE_PURE(void, HalfSpace, computeStressFourierCoeff,
-                           predicting, correcting, sm, ts_factor);
+    NB_OVERRIDE_PURE(computeStressFourierCoeff, predicting, correcting, sm,
+                     ts_factor);
   }
 };
 
-void wrapHalfSpace(py::module &mod) {
+void wrapHalfSpace(nb::module_ & mod) {
 
-  py::class_<Material, std::shared_ptr<Material>>(mod, "Material")
-      .def(py::init<double, double, double, bool>(), "E"_a, "nu"_a, "rho"_a,
+  nb::class_<Material>(mod, "Material")
+      .def(nb::init<double, double, double, bool>(), "E"_a, "nu"_a, "rho"_a,
            "pstress"_a = false)
       .def("getCp", &Material::getCp)
       .def("getCs", &Material::getCs)
       .def("getCr", &Material::getCr)
       .def("readPrecomputedKernels", &Material::readPrecomputedKernels,
-           py::arg_v("path", global_kernel_path, "global_kernel_path"));
+           nb::arg("path").sig("...") = global_kernel_path);
 
-  py::class_<HalfSpace, std::shared_ptr<HalfSpace>, PyHalfSpace>(mod,
-                                                                 "HalfSpace")
-      .def(py::init<Material &, FFTableMesh &, int, SpatialDirectionSet,
+  nb::class_<HalfSpace, PyHalfSpace>(mod, "HalfSpace")
+      .def(nb::init<Material &, FFTableMesh &, int, SpatialDirectionSet,
                     const std::string &>(),
-           py::arg("material"), py::arg("mesh"), py::arg("side_factor"),
-           py::arg("components"), py::arg("name") = "half_space",
-           py::keep_alive<1, 2>(), py::keep_alive<1, 3>())
-      .def("getDisp", py::overload_cast<bool>(&HalfSpace::getDisp, py::const_),
-           py::arg("predicting") = false, py::return_value_policy::reference_internal)
-      .def("getVelo", py::overload_cast<bool>(&HalfSpace::getVelo, py::const_),
-           py::arg("predicting") = false, py::return_value_policy::reference_internal);
+           nb::arg("material"), nb::arg("mesh"), nb::arg("side_factor"),
+           nb::arg("components"), nb::arg("name") = "half_space",
+           nb::keep_alive<1, 2>(), nb::keep_alive<1, 3>())
+      .def("getDisp", nb::overload_cast<bool>(&HalfSpace::getDisp, nb::const_),
+           nb::arg("predicting") = false, nb::rv_policy::reference_internal)
+      .def("getVelo", nb::overload_cast<bool>(&HalfSpace::getVelo, nb::const_),
+           nb::arg("predicting") = false, nb::rv_policy::reference_internal);
 }
 
 } // namespace uguca_wrappers
