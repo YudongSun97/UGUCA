@@ -227,4 +227,9 @@ if(UCA_PYTHON)
 
   FetchContent_MakeAvailable(nanobind)
   add_subdirectory(python) 
+
+  # used by scikit-build-core (pip install / uv sync): put the module and its stubs in the uguca package
+  install(TARGETS puguca LIBRARY DESTINATION uguca)
+  install(DIRECTORY ${CMAKE_BINARY_DIR}/python/uguca/puguca DESTINATION uguca
+          FILES_MATCHING PATTERN "*.pyi")
 endif(UCA_PYTHON)
