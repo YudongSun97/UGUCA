@@ -9,6 +9,7 @@ simulations
 *.info
 *.time
 compile_commands.json
+uv.lock
 
 # hidden files/folders except .gitignore
 .*
