@@ -135,7 +135,7 @@ foreach(_file ${UGUCA_DEPEND_FILES})
   endif()
 endforeach()
 
-if(GIT_FOUND)
+if(GIT_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/.git)
   add_custom_command(
     OUTPUT ${__stamp_file}
     COMMAND ${CMAKE_COMMAND} -E touch ${__stamp_file}
