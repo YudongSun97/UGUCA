@@ -34,12 +34,12 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 HalfSpaceAdaptive::HalfSpaceAdaptive(Material & material,
-				     FFTableMesh & mesh,
-				     int side_factor,
-				     SpatialDirectionSet components,
-				     const std::string & name) :
-  HalfSpaceQuasiDynamic(material, mesh, side_factor, components, name),
-  previously_dynamic(true) {}
+                                     FFTableMesh & mesh,
+                                     int side_factor,
+                                     SpatialDirectionSet components,
+                                     const std::string & name) :
+    HalfSpaceQuasiDynamic(material, mesh, side_factor, components, name),
+    previously_dynamic(true) {}
 
 /* -------------------------------------------------------------------------- */
 HalfSpaceAdaptive::~HalfSpaceAdaptive() {}
@@ -56,14 +56,13 @@ void HalfSpaceAdaptive::setTimeStep(double time_step) {
 
 /* -------------------------------------------------------------------------- */
 void HalfSpaceAdaptive::computeStressFourierCoeff(bool predicting,
-						  bool correcting,
-						  SolverMethod sm,
-						  unsigned int ts_factor) {
+                                                  bool correcting,
+                                                  SolverMethod sm,
+                                                  unsigned int ts_factor) {
   if (sm == _quasi_dynamic) {
     this->computeStressFourierCoeffQuasiDynamic(predicting, correcting);
     this->previously_dynamic = false;
-  }
-  else {
+  } else {
     if (!this->previously_dynamic)
       this->setSteadyState(predicting);
     this->computeStressFourierCoeffDynamic(predicting, correcting, ts_factor);

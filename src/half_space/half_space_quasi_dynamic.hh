@@ -42,8 +42,8 @@ class HalfSpaceQuasiDynamic : public HalfSpaceDynamic {
   /* ------------------------------------------------------------------------ */
 public:
   HalfSpaceQuasiDynamic(Material & material, FFTableMesh & mesh, int side_factor,
-			SpatialDirectionSet components,
-			const std::string & name = "half_space");
+                        SpatialDirectionSet components,
+                        const std::string & name = "half_space");
 
   virtual ~HalfSpaceQuasiDynamic();
 
@@ -56,18 +56,18 @@ public:
 
   // restart
   virtual void registerToRestart(Restart & restart);
-  
+
   // set to steady state
   virtual void setSteadyState(bool predicting = false);
 
 protected:
   virtual void computeStressFourierCoeff(bool predicting = false,
-					 bool correcting = false,
-					 SolverMethod sm = _quasi_dynamic,
-					 unsigned int ts_factor = 1);
+                                         bool correcting = false,
+                                         SolverMethod sm = _quasi_dynamic,
+                                         unsigned int ts_factor = 1);
 
   void computeStressFourierCoeffQuasiDynamic(bool predicting,
-					     bool correcting);
+                                             bool correcting);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
@@ -83,7 +83,6 @@ public:
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
-  
 };
 
 __END_UGUCA__

@@ -34,18 +34,18 @@
 #include "static_communicator_mpi.hh"
 
 #include <iostream>
-#include <iomanip>      // std::setprecision
+#include <iomanip> // std::setprecision
 #include <unistd.h>
 
 using namespace uguca;
 
-int main(){
+int main() {
 
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
-  //sleep(prank);  
-  
-  if (prank==0)
+  //sleep(prank);
+
+  if (prank == 0)
     std::cout << "start test: test_half_space_quasi_dynamic" << std::endl;
   // --------------------------------------------------------------
   // init 2D half_space
@@ -54,70 +54,68 @@ int main(){
     double length = 2.0;
     int nb_elements = 16;
 
-    SimpleMesh msh(length,nb_elements);
+    SimpleMesh msh(length, nb_elements);
     Material mat = Material(71e9, 0.33, 2777);
     mat.readPrecomputedKernels();
 
-    HalfSpaceQuasiDynamic hs2(mat,msh,1,{_x,_y});
+    HalfSpaceQuasiDynamic hs2(mat, msh, 1, {_x, _y});
 
     NodalField & disp = hs2.getDisp();
-    for (int i=0; i<disp.getNbNodes(); ++i){
-      disp(i,0)=0.3*cos(i*3)+sin(i*2);
-      disp(i,1)=0.5*cos(i*6)+0.4*(sin(i));
+    for (int i = 0; i < disp.getNbNodes(); ++i) {
+      disp(i, 0) = 0.3 * cos(i * 3) + sin(i * 2);
+      disp(i, 1) = 0.5 * cos(i * 6) + 0.4 * (sin(i));
       // std::cout << (*u0)(i)<<std::endl;
     }
 
     double dx = msh.getDelta(0);
     double cs = mat.getCs();
-    double dt = dx/cs*0.1;
+    double dt = dx / cs * 0.1;
 
     hs2.setTimeStep(dt);
 
     hs2.initPredictorCorrector();
     hs2.initConvolutions();
 
-    if (prank==0) {
+    if (prank == 0) {
       std::cout << "initConvolutions success (prank==0)" << std::endl;
       std::cout << "check computeStressFourierCoeff 2D (prank==0)" << std::endl;
-    }
-    else {
+    } else {
       std::cout << "initConvolutions success (prank>0)" << std::endl;
       std::cout << "check computeStressFourierCoeff 2D (prank>0)" << std::endl;
     }
 
-    hs2.computeInternal(false,false,_quasi_dynamic); // predicting, correcting, dynamic
+    hs2.computeInternal(false, false, _quasi_dynamic); // predicting, correcting, dynamic
 
     FFTableNodalField & inter = hs2.getInternal();
 
-    if (prank==0) { // real space computations are on 0 rank process
+    if (prank == 0) { // real space computations are on 0 rank process
       if (false) {
-	std::cout<<"solution"<<std::endl
-		 << std::setprecision(12)
-		 << inter.fd(4,0)[0] << ", " << inter.fd(4,0)[1] << std::endl
-		 << inter.fd(2,1)[0] << ", " << inter.fd(2,1)[1] << std::endl;
-      }
-      else {
-	if (std::abs(inter.fd(4,0)[0]- (-16538131902.7))>1e0 ||
-	    std::abs(inter.fd(4,0)[1]- (196679920694))>1e0) {
-	  std::cout << "prank == " << prank << std::endl;
-	  std::cout << "failed 4" << std::endl
-		    << inter.fd(4,0)[0] << ", " << inter.fd(4,0)[1] << std::endl;
-	  return 1; // failure
-	}
-	if (std::abs(inter.fd(2,1)[0]- (-698803824158))>1e0 ||
-	    std::abs(inter.fd(2,1)[1]- (153102174931))>1e0) {
-	  std::cout << "prank == " << prank << std::endl;
-	  std::cout << std::setprecision(12) << "failed 2" << std::endl
-		    << inter.fd(2,1)[0] << ", " << inter.fd(2,1)[1] << std::endl;
-	  return 1; // failure
-	}
+        std::cout << "solution" << std::endl
+                  << std::setprecision(12)
+                  << inter.fd(4, 0)[0] << ", " << inter.fd(4, 0)[1] << std::endl
+                  << inter.fd(2, 1)[0] << ", " << inter.fd(2, 1)[1] << std::endl;
+      } else {
+        if (std::abs(inter.fd(4, 0)[0] - (-16538131902.7)) > 1e0 ||
+            std::abs(inter.fd(4, 0)[1] - (196679920694)) > 1e0) {
+          std::cout << "prank == " << prank << std::endl;
+          std::cout << "failed 4" << std::endl
+                    << inter.fd(4, 0)[0] << ", " << inter.fd(4, 0)[1] << std::endl;
+          return 1; // failure
+        }
+        if (std::abs(inter.fd(2, 1)[0] - (-698803824158)) > 1e0 ||
+            std::abs(inter.fd(2, 1)[1] - (153102174931)) > 1e0) {
+          std::cout << "prank == " << prank << std::endl;
+          std::cout << std::setprecision(12) << "failed 2" << std::endl
+                    << inter.fd(2, 1)[0] << ", " << inter.fd(2, 1)[1] << std::endl;
+          return 1; // failure
+        }
       }
     }
   }
 
-    // --------------------------------------------------------------
-{
-    if (prank==0)
+  // --------------------------------------------------------------
+  {
+    if (prank == 0)
       std::cout << "check computeStressFourierCoeff 3D (prank==0)" << std::endl;
     else
       std::cout << "check computeStressFourierCoeff 3D (prank>0)" << std::endl;
@@ -127,16 +125,16 @@ int main(){
     double lz = 1.5;
     int nb_x = 16;
     int nb_z = 8;
-    SimpleMesh msh3(lx,nb_x,
-		    lz,nb_z);
+    SimpleMesh msh3(lx, nb_x,
+                    lz, nb_z);
     Material mat = Material(71e9, 0.33, 2777);
     mat.readPrecomputedKernels();
 
-    HalfSpaceQuasiDynamic hs3(mat,msh3,1,{_x,_y,_z});
+    HalfSpaceQuasiDynamic hs3(mat, msh3, 1, {_x, _y, _z});
 
     double dx = msh3.getDelta(0);
     double cs = mat.getCs();
-    double dt = dx/cs*0.1;
+    double dt = dx / cs * 0.1;
 
     hs3.setTimeStep(dt);
 
@@ -145,62 +143,62 @@ int main(){
 
     NodalField & disp = hs3.getDisp();
 
-    if (prank==0) {
-      for (int i=0; i<nb_x; ++i){
-	for (int j=0; j<nb_z; ++j){
-	  int ij =i*nb_z+j;
-	  disp(ij,0)=0.3*cos(i*3+6)+sin(i*2+1) +2*cos(j*2)+sin(j*6-2);
-	  disp(ij,1)=0.5*cos(i*6)+0.4*(sin(i+2))-1*cos(j*7)+sin(j*9-5);
-	  disp(ij,2)=0.5*cos(i*6+5)+0.4*(sin(i-2))+0.5*cos(5-j*2)+sin(j);;
-	}
+    if (prank == 0) {
+      for (int i = 0; i < nb_x; ++i) {
+        for (int j = 0; j < nb_z; ++j) {
+          int ij = i * nb_z + j;
+          disp(ij, 0) = 0.3 * cos(i * 3 + 6) + sin(i * 2 + 1) + 2 * cos(j * 2) + sin(j * 6 - 2);
+          disp(ij, 1) = 0.5 * cos(i * 6) + 0.4 * (sin(i + 2)) - 1 * cos(j * 7) + sin(j * 9 - 5);
+          disp(ij, 2) = 0.5 * cos(i * 6 + 5) + 0.4 * (sin(i - 2)) + 0.5 * cos(5 - j * 2) + sin(j);
+          ;
+        }
       }
     }
 
     // destroys the fourier space
-    for (int i=1; i<3; ++i) { // for testing time-step-factor
+    for (int i = 1; i < 3; ++i) { // for testing time-step-factor
 
       // predicting, correcting, dynamic, time-step-factor
-      hs3.computeInternal(false,false,_quasi_dynamic,i); 
+      hs3.computeInternal(false, false, _quasi_dynamic, i);
 
-      if (prank==0) { // complete data is gathered to process 0
-	std::cout << "test computeStressFourierCoeff 3D (prank==0 i="
-		  << i << ")"<<std::endl;
+      if (prank == 0) { // complete data is gathered to process 0
+        std::cout << "test computeStressFourierCoeff 3D (prank==0 i="
+                  << i << ")" << std::endl;
 
-	FFTableNodalField & inter = hs3.getInternal();
-      
-	if (false) {
-	  std::cout<<"solution"<<std::endl
-		   << std::setprecision(12)
-		   << inter(4,0) << std::endl
-		   << inter(62,1) << std::endl
-		   << inter(47,2) << std::endl;
-	}
-	else {
-	  if (std::abs(inter(4,0) - (-493509032930))>1e0) {
-	    std::cout << "failed 4" << std::endl
-		      << inter(4,0) << std::endl;
-	    return 1; // failure
-	  }
-	  if (std::abs(inter(62,1) - (627247523903))>1e0) {
-	    std::cout << "failed 62" << std::endl
-		      << inter(62,1) << std::endl;
-	    return 1; // failure
-	  }
-	  if (std::abs(inter(47,2) - (66306881961.8))>1e0) {
-	    std::cout << "failed 47" << std::endl
-		      << inter(47,2) << std::endl;
-	    return 1; // failure
-	  }
-	}
+        FFTableNodalField & inter = hs3.getInternal();
+
+        if (false) {
+          std::cout << "solution" << std::endl
+                    << std::setprecision(12)
+                    << inter(4, 0) << std::endl
+                    << inter(62, 1) << std::endl
+                    << inter(47, 2) << std::endl;
+        } else {
+          if (std::abs(inter(4, 0) - (-493509032930)) > 1e0) {
+            std::cout << "failed 4" << std::endl
+                      << inter(4, 0) << std::endl;
+            return 1; // failure
+          }
+          if (std::abs(inter(62, 1) - (627247523903)) > 1e0) {
+            std::cout << "failed 62" << std::endl
+                      << inter(62, 1) << std::endl;
+            return 1; // failure
+          }
+          if (std::abs(inter(47, 2) - (66306881961.8)) > 1e0) {
+            std::cout << "failed 47" << std::endl
+                      << inter(47, 2) << std::endl;
+            return 1; // failure
+          }
+        }
       }
     }
   }
 
-  if (prank==0)
+  if (prank == 0)
     std::cout << "all checks passed -> overall success (prank==0)" << std::endl;
   else
     std::cout << "all checks passed -> overall success (prank>0)" << std::endl;
-  
+
   StaticCommunicatorMPI::getInstance()->finalize();
   return 0;
 }

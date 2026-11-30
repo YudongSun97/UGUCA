@@ -47,7 +47,7 @@
 
 using namespace uguca;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char * argv[]) {
 
   int world_rank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
   double domain_factor = 2.0; // 2x for the free-surface mirroring
 
   double duration = 94608000000; // 94608000000s = 3000 years, hence 946080000 = 30 years
-  double dump_int = 4; // matches the range of amount of dumps the other references have approximately
+  double dump_int = 4;           // matches the range of amount of dumps the other references have approximately
 
   unsigned nb_nodes_x = length_x_rpt * domain_factor / 25; // the recommended resolution is 25 m
   double time_step_factor = 0.35;
@@ -70,32 +70,44 @@ int main(int argc, char *argv[]) {
   // argument processing
 
   int c;
-  extern char* optarg;
+  extern char * optarg;
   while ((c = getopt(argc, argv, "hN:T:t:s:f:p:")) != -1) {
     switch (c) {
-    case 'h':
-      fprintf(stderr,
-              "%s\n"
-              "\t-h: print this message\n"
-              "\t-N: number of elements power of 2 (%d)\n"
-              "\t-T: duration (%f)\n"
-              "\t-t: dump interval (seconds) (%f)\n"
-              "\t-s: factor of domain size (%f)\n"
-              "\t-f: time step factor (%f)\n"
-              "\t-p: predictor-corrector iterations (%d)\n",
-              argv[0], nb_nodes_x, duration, dump_int, domain_factor,
-              time_step_factor, n_pc);
-      return -1;
-    case 'N': nb_nodes_x       = atoi(optarg); break;
-    case 'T': duration         = atof(optarg); break;
-    case 't': dump_int         = atof(optarg); break;
-    case 's': domain_factor    = atof(optarg); break;
-    case 'f': time_step_factor = atof(optarg); break;
-    case 'p': n_pc             = atoi(optarg); break;
+      case 'h':
+        fprintf(stderr,
+                "%s\n"
+                "\t-h: print this message\n"
+                "\t-N: number of elements power of 2 (%d)\n"
+                "\t-T: duration (%f)\n"
+                "\t-t: dump interval (seconds) (%f)\n"
+                "\t-s: factor of domain size (%f)\n"
+                "\t-f: time step factor (%f)\n"
+                "\t-p: predictor-corrector iterations (%d)\n",
+                argv[0], nb_nodes_x, duration, dump_int, domain_factor,
+                time_step_factor, n_pc);
+        return -1;
+      case 'N':
+        nb_nodes_x = atoi(optarg);
+        break;
+      case 'T':
+        duration = atof(optarg);
+        break;
+      case 't':
+        dump_int = atof(optarg);
+        break;
+      case 's':
+        domain_factor = atof(optarg);
+        break;
+      case 'f':
+        time_step_factor = atof(optarg);
+        break;
+      case 'p':
+        n_pc = atoi(optarg);
+        break;
 
-    default:
-      fprintf(stderr, "Unknown option (-%c)\n", c);
-      return -1;
+      default:
+        fprintf(stderr, "Unknown option (-%c)\n", c);
+        return -1;
     }
   }
 
@@ -105,8 +117,8 @@ int main(int argc, char *argv[]) {
   // problem parameters
 
   // material
-  double Cp  = 6000.0;
-  double Cs  = 3464.0;
+  double Cp = 6000.0;
+  double Cs = 3464.0;
   double rho = 2670.0;
 
   // rate and state
@@ -123,13 +135,13 @@ int main(int argc, char *argv[]) {
   double nu = 0.5 * (lambda / (lambda + mu));
   double E = mu * (3.0 * lambda + 2.0 * mu) / (lambda + mu);
   double eta = mu / (2.0 * Cs);
-  if (world_rank == 0)  printf("E=%g\nnu=%g\n", E, nu);
+  if (world_rank == 0) printf("E=%g\nnu=%g\n", E, nu);
 
   // initial conditions
   double sigma_n = 50.0e6;
   double V_init = 1.0e-9;
   double V_p = 1.0e-9;
-  double tau0 = ((sigma_n * a_max) * std::asinh((V_init / 2.0 / V0) * std::exp((f0+(b0*std::log(V0/V_init)))/a_max))) + (eta * V_init);
+  double tau0 = ((sigma_n * a_max) * std::asinh((V_init / 2.0 / V0) * std::exp((f0 + (b0 * std::log(V0 / V_init))) / a_max))) + (eta * V_init);
   double theta_init = (Dc / V0) * std::exp((a0 / b0) * std::log((2.0 * V0 / V_init) * std::sinh((tau0 - (eta * V_init)) / a0 / sigma_n) - (f0 / b0)));
   double H = 15e3;
   double h = 3e3;
@@ -146,11 +158,11 @@ int main(int argc, char *argv[]) {
   NodalField & a = law.getA();
   NodalField & b = law.getB();
 
-  Material mat = Material(E,nu,rho);
+  Material mat = Material(E, nu, rho);
   mat.readPrecomputedKernels();
   // Material bot_mat = Material(E,nu,rho);
-  if ((std::abs((mat.getCp()-Cp))>1e-15*Cp) ||
-      (std::abs((mat.getCs()-Cs))>1e-15*Cs))
+  if ((std::abs((mat.getCp() - Cp)) > 1e-15 * Cp) ||
+      (std::abs((mat.getCs() - Cs)) > 1e-15 * Cs))
     return -1;
 
   // ---------------------------------------------------------------------------
@@ -171,13 +183,13 @@ int main(int argc, char *argv[]) {
   sigma.setAllValuesTo(sigma_n, _y);
 
   // init velocity
-  HalfSpace& top = interface.getTop();
-  NodalField& velo_top = top.getVelo();
-  velo_top.setAllValuesTo(V_init/2.0, _z);
+  HalfSpace & top = interface.getTop();
+  NodalField & velo_top = top.getVelo();
+  velo_top.setAllValuesTo(V_init / 2.0, _z);
 
-  const TwoDVector &  coords = mesh.getLocalCoords();
+  const TwoDVector & coords = mesh.getLocalCoords();
 
-  for (int  i = 0; i < mesh.getNbLocalNodes(); ++i) {
+  for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
     double x = std::abs(coords(i, _x) - length_x / domain_factor);
     // init a
     if (x < H) {
@@ -248,7 +260,7 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  NodalField &u_top = top.getDisp();
+  NodalField & u_top = top.getDisp();
 
   if (world_rank == mesh.getRoot())
     std::cout << "simulation start..." << std::endl;
@@ -272,7 +284,7 @@ int main(int argc, char *argv[]) {
         // plate rate
         double x = std::abs(coords(i, _x) - length_x / domain_factor);
         if (x >= Wf) {
-          velo_top(i, _z) = V_p/2.0;
+          velo_top(i, _z) = V_p / 2.0;
         }
         // free surface
         u_top(nb_nodes_x - i - 1, _z) = u_top(i, _z);
@@ -301,7 +313,7 @@ int main(int argc, char *argv[]) {
     StaticCommunicatorMPI::getInstance()->allReduce(&local_vmax, &global_vmax, 1, MPI_MAX);
 
     // choose integer multiplier (larger when velocities are small)
-    unsigned long long goal_factor_ull = (unsigned long long) std::max(std::floor(current_time_step_pp / time_step), 1.0);
+    unsigned long long goal_factor_ull = (unsigned long long)std::max(std::floor(current_time_step_pp / time_step), 1.0);
 
     // smooth changes: allow at most 2x increase or 2x decrease per iteration
     unsigned long long next_factor = current_factor;
@@ -317,7 +329,7 @@ int main(int argc, char *argv[]) {
 
     // ensure at least 1 and not exceeding UINT_MAX for the uint interface
     if (next_factor < 1ULL) next_factor = 1ULL;
-    unsigned ts_factor = (unsigned) std::min(next_factor, (unsigned long long)UINT_MAX);
+    unsigned ts_factor = (unsigned)std::min(next_factor, (unsigned long long)UINT_MAX);
     // update smoothing state
     current_factor = next_factor;
 
@@ -332,12 +344,12 @@ int main(int argc, char *argv[]) {
     if (world_rank == mesh.getRoot()) {
       double dt_this_step = (double)ts_factor * time_step;
       std::cout << "t=" << std::setw(10) << std::fixed << std::setprecision(4) << elapsed_time
-        << " / " << std::setw(10) << duration
-        << "  dt_base=" << std::setw(8) << time_step
-        << "  ts_factor=" << std::setw(4) << ts_factor
-        << "  dt_step=" << std::setw(10) << dt_this_step
-        << "  vmax=" << std::scientific << std::setprecision(2) << global_vmax
-        << "      \r" << std::flush;
+                << " / " << std::setw(10) << duration
+                << "  dt_base=" << std::setw(8) << time_step
+                << "  ts_factor=" << std::setw(4) << ts_factor
+                << "  dt_step=" << std::setw(10) << dt_this_step
+                << "  vmax=" << std::scientific << std::setprecision(2) << global_vmax
+                << "      \r" << std::flush;
 
       dump_count++;
       if (dump_count % (unsigned)dump_int == 0) {
@@ -354,7 +366,7 @@ int main(int argc, char *argv[]) {
 
   StaticCommunicatorMPI::getInstance()->finalize();
 
-    std::cout << "uguca simulation completed." << std::endl;
+  std::cout << "uguca simulation completed." << std::endl;
 
   return 0;
 }

@@ -57,11 +57,11 @@ class LinearCoulombFrictionLaw : public InterfaceLaw {
 public:
 
   LinearCoulombFrictionLaw(BaseMesh & mesh,
-			   double mu_s_default,
-			   double mu_k_default,
-			   double d_c_default,
-			   double char_reg_time = 0.,
-			   const std::string & name = "lcflaw");
+                           double mu_s_default,
+                           double mu_k_default,
+                           double d_c_default,
+                           double char_reg_time = 0.,
+                           const std::string & name = "lcflaw");
 
   virtual ~LinearCoulombFrictionLaw() {};
 
@@ -70,11 +70,11 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   void computeCohesiveForces(NodalField & cohesion,
-			     bool predicting = false,
-			     unsigned int ts_factor = 1.);
+                             bool predicting = false,
+                             unsigned int ts_factor = 1.);
 
   void computeRegContactPressure(NodalField & cohesion,
-				 NodalField & reg_cont_pres);
+                                 NodalField & reg_cont_pres);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -82,9 +82,9 @@ public:
   // restart
   virtual void registerToRestart(Restart & restart);
 
- /* ------------------------------------------------------------------------ */
- /* Accessors                                                                */
- /* ------------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------------ */
+  /* Accessors                                                                */
+  /* ------------------------------------------------------------------------ */
 public:
   NodalField & getMuS() { return this->mu_s; };
   NodalField & getMuK() { return this->mu_k; };

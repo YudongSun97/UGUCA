@@ -44,9 +44,9 @@ class Restart : public BaseIO {
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  Restart(const std::string &bname,
-	  const std::string &path,
-	  const Format format = Format::ASCII);
+  Restart(const std::string & bname,
+          const std::string & path,
+          const Format format = Format::ASCII);
   virtual ~Restart();
 
   /* ------------------------------------------------------------------------ */
@@ -56,19 +56,19 @@ public:
 
   virtual void dump(unsigned int step);
   virtual void load(unsigned int step);
-  
+
 protected:
   void setBaseName(const std::string & bname);
   std::string getFilePath(const std::string & name, unsigned int number);
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  
- /* ------------------------------------------------------------------------ */
- /* Class Members                                                            */
- /* ------------------------------------------------------------------------ */
+
+  /* ------------------------------------------------------------------------ */
+  /* Class Members                                                            */
+  /* ------------------------------------------------------------------------ */
 protected:
 };
 

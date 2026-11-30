@@ -47,70 +47,86 @@
 
 using namespace uguca;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char * argv[]) {
   int world_rank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
   double length_x_rpt = 30e3;
   double length_z_rpt = 30e3;
 
-  double domain_factor=2.0;
+  double domain_factor = 2.0;
 
   double a0 = 3e3; // nucleation domain
   double duration = 12.;
   double dump_int = 0.01;
 
-  int nb_nodes_x = (length_x_rpt*domain_factor)/100;
-  double time_step_factor = 0.35;//1;//35;
+  int nb_nodes_x = (length_x_rpt * domain_factor) / 100;
+  double time_step_factor = 0.35; //1;//35;
 
   int s_dump = 0;
   int nb_time_steps = 0;
 
-  int nb_pc=1;
+  int nb_pc = 1;
 
   // Argument processing
 
   int c;
 
-  bool is_unimat_interface=false;
-  bool no_residual=false;
+  bool is_unimat_interface = false;
+  bool no_residual = false;
 
-  extern char* optarg;
+  extern char * optarg;
   while ((c = getopt(argc, argv, "hurN:T:t:s:f:p:")) != -1) {
     switch (c) {
-    case 'h':
-      fprintf(stderr,
-	      "%s\n"
-	      "\t-h: print this message\n"
-	      "\t-N: number of elements power of 2 (%d)\n"
-	      "\t-T: number of timesteps (%d)\n"
-	      "\t-t: time between dumps (%f)\n"
-	      "\t-s: factor of domain size (%f)\n"
-	      "\t-f: time step factor (%g)\n"
-	      "\t-p: number of predictor corrector steps >=0 (%d)\n"
-	      "\t-u: use unimaterial interface (default bimaterial interface with same materials)\n"
-	      "\t-r: remove residual friciton \n",
+      case 'h':
+        fprintf(stderr,
+                "%s\n"
+                "\t-h: print this message\n"
+                "\t-N: number of elements power of 2 (%d)\n"
+                "\t-T: number of timesteps (%d)\n"
+                "\t-t: time between dumps (%f)\n"
+                "\t-s: factor of domain size (%f)\n"
+                "\t-f: time step factor (%g)\n"
+                "\t-p: number of predictor corrector steps >=0 (%d)\n"
+                "\t-u: use unimaterial interface (default bimaterial interface with same materials)\n"
+                "\t-r: remove residual friciton \n",
 
-	      argv[0], nb_nodes_x, nb_time_steps, dump_int, domain_factor,time_step_factor,nb_pc);
-      return -1;
-    case 'N': nb_nodes_x     = atoi(optarg); break;
-    case 'T': nb_time_steps  = atof(optarg); break;
-    case 't': dump_int       = atof(optarg); break;
-    case 's': domain_factor  = atof(optarg); break;
-    case 'f': time_step_factor = atof(optarg); break;
-    case 'p': nb_pc          = atoi(optarg); break;
-    case 'u': is_unimat_interface=true; break;
-    case 'r': no_residual=true; break;
+                argv[0], nb_nodes_x, nb_time_steps, dump_int, domain_factor, time_step_factor, nb_pc);
+        return -1;
+      case 'N':
+        nb_nodes_x = atoi(optarg);
+        break;
+      case 'T':
+        nb_time_steps = atof(optarg);
+        break;
+      case 't':
+        dump_int = atof(optarg);
+        break;
+      case 's':
+        domain_factor = atof(optarg);
+        break;
+      case 'f':
+        time_step_factor = atof(optarg);
+        break;
+      case 'p':
+        nb_pc = atoi(optarg);
+        break;
+      case 'u':
+        is_unimat_interface = true;
+        break;
+      case 'r':
+        no_residual = true;
+        break;
 
-    default:
-      fprintf(stderr, "Unknown option (-%c)\n", c);
-      return -1;
+      default:
+        fprintf(stderr, "Unknown option (-%c)\n", c);
+        return -1;
     }
   }
 
-  double length_x = domain_factor*length_x_rpt;
-  double length_z = domain_factor*length_z_rpt;
+  double length_x = domain_factor * length_x_rpt;
+  double length_z = domain_factor * length_z_rpt;
 
-  int nb_nodes_z = nb_nodes_x/length_x*length_z;
+  int nb_nodes_z = nb_nodes_x / length_x * length_z;
 
   // loading and properties outside nucleation
 
@@ -123,7 +139,7 @@ int main(int argc, char *argv[]) {
   double tau_c = -f_c * normal_load;
   double tau_r = -f_r * normal_load;
 
-  double shear_load  = 70e6;
+  double shear_load = 70e6;
 
   // loading and properties nucleation
 
@@ -136,24 +152,24 @@ int main(int argc, char *argv[]) {
   double strength_barrier_center = 7.5e3;
 
   // take away tau_r for simplicity
-  if (no_residual){
+  if (no_residual) {
     shear_load -= tau_r;
     nuc_shear_load -= tau_r;
-    weak_patch_shear_load   -= tau_r;
+    weak_patch_shear_load -= tau_r;
     strong_patch_shear_load -= tau_r;
 
     tau_c -= tau_r;
     tau_r = 0.0;
   }
-  double Gc = 0.5*(tau_c-tau_r)*dc;
+  double Gc = 0.5 * (tau_c - tau_r) * dc;
 
   // mesh
-  SimpleMesh mesh(length_x,nb_nodes_x,
-		  length_z,nb_nodes_z); // need to use SimpleMesh because free surface (see below)
+  SimpleMesh mesh(length_x, nb_nodes_x,
+                  length_z, nb_nodes_z); // need to use SimpleMesh because free surface (see below)
 
   // constitutive interface law
   LinearShearCohesiveLaw law(mesh,
-			     Gc,tau_c,tau_r);
+                             Gc, tau_c, tau_r);
 
   // materials
 
@@ -162,21 +178,21 @@ int main(int argc, char *argv[]) {
   // lambda = nu*E/(1+nu)/(1-2*nu)
   // mu = 0.5*E/(1+nu)
 
-  double Cp=6000.0;
-  double Cs=3464.0;
+  double Cp = 6000.0;
+  double Cs = 3464.0;
   double rho = 2670.0;
-  double mu = Cs*Cs*rho;
-  double lambda = Cp*Cp*rho - 2.0*mu;
-  double nu = 0.5*(lambda / (lambda + mu));
-  double E = mu*(3.0*lambda + 2.0*mu)/(lambda + mu);
-  printf("E=%g\nnu=%g\n",E,nu);
+  double mu = Cs * Cs * rho;
+  double lambda = Cp * Cp * rho - 2.0 * mu;
+  double nu = 0.5 * (lambda / (lambda + mu));
+  double E = mu * (3.0 * lambda + 2.0 * mu) / (lambda + mu);
+  printf("E=%g\nnu=%g\n", E, nu);
 
-  Material top_mat = Material(E,nu,rho);
+  Material top_mat = Material(E, nu, rho);
   top_mat.readPrecomputedKernels();
-  Material bot_mat = Material(E,nu,rho);
+  Material bot_mat = Material(E, nu, rho);
   bot_mat.readPrecomputedKernels();
-  if ((std::abs((top_mat.getCp()-Cp))>1e-15*Cp) ||
-      (std::abs((top_mat.getCs()-Cs))>1e-15*Cs))
+  if ((std::abs((top_mat.getCp() - Cp)) > 1e-15 * Cp) ||
+      (std::abs((top_mat.getCs() - Cs)) > 1e-15 * Cs))
     return -1;
 
   // ---------------------------------------------------------------------------
@@ -186,9 +202,9 @@ int main(int argc, char *argv[]) {
   //time_step
   Interface * interface;
   if (is_unimat_interface)
-    interface = new UnimatShearInterface(mesh, {_x,_y,_z}, top_mat, law);
+    interface = new UnimatShearInterface(mesh, {_x, _y, _z}, top_mat, law);
   else
-    interface = new BimatInterface(mesh, {_x,_y,_z},top_mat, bot_mat, law);
+    interface = new BimatInterface(mesh, {_x, _y, _z}, top_mat, bot_mat, law);
 
   interface->initPredictorCorrector(nb_pc);
 
@@ -197,14 +213,14 @@ int main(int argc, char *argv[]) {
   interface->setTimeStep(time_step);
 
   // external loading
-  interface->getLoad().setAllValuesTo(shear_load,0);
-  interface->getLoad().setAllValuesTo(0.,1);//normal_load);
-  interface->getLoad().setAllValuesTo(0.,2);
+  interface->getLoad().setAllValuesTo(shear_load, 0);
+  interface->getLoad().setAllValuesTo(0., 1); //normal_load);
+  interface->getLoad().setAllValuesTo(0., 2);
 
   interface->init();
 
-  if (! nb_time_steps)
-    nb_time_steps = duration/time_step;
+  if (!nb_time_steps)
+    nb_time_steps = duration / time_step;
 
 
   //--------------
@@ -212,85 +228,78 @@ int main(int argc, char *argv[]) {
   NodalField & load = interface->getLoad();
   NodalField & tauc = law.getTauc();
   NodalField & Gamma_c = law.getGc();
-  double tol = 0.1*length_x/nb_nodes_x/2.0;
+  double tol = 0.1 * length_x / nb_nodes_x / 2.0;
 
   const TwoDVector & coords = mesh.getLocalCoords();
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - length_x/2.0) < a0/2.0+tol &&
-	std::abs( coords(i,2) - length_z/2.0 + length_z_rpt/4.0) < a0/2.0+tol) {
-      load(i,0) = 0.5*(nuc_shear_load+shear_load);
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - length_x / 2.0) < a0 / 2.0 + tol &&
+        std::abs(coords(i, 2) - length_z / 2.0 + length_z_rpt / 4.0) < a0 / 2.0 + tol) {
+      load(i, 0) = 0.5 * (nuc_shear_load + shear_load);
     }
   }
 
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - length_x/2.0) < a0/2.0-tol &&
-	std::abs( coords(i,2) - length_z/2.0 + length_z_rpt/4.0) < a0/2.0-tol) {
-      load(i,0) = nuc_shear_load;
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - length_x / 2.0) < a0 / 2.0 - tol &&
+        std::abs(coords(i, 2) - length_z / 2.0 + length_z_rpt / 4.0) < a0 / 2.0 - tol) {
+      load(i, 0) = nuc_shear_load;
     }
   }
 
   //--------------
   // infinite strength zone;
 
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - length_x/2.0)  > length_x_rpt/2.0-tol ||
-	std::abs( coords(i,2) - length_z/2.0) > length_z_rpt/2.0-tol) {
-	Gamma_c(i) = 1e24*Gc;
-	tauc(i) = 1e24*tau_c;
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - length_x / 2.0) > length_x_rpt / 2.0 - tol ||
+        std::abs(coords(i, 2) - length_z / 2.0) > length_z_rpt / 2.0 - tol) {
+      Gamma_c(i) = 1e24 * Gc;
+      tauc(i) = 1e24 * tau_c;
     }
   }
 
   //-------------
   // strengh barrier higher
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - (length_x/2.0+strength_barrier_center)) < a0/2.0+tol &&
-	std::abs( coords(i,2) - length_z/2.0 + length_z_rpt/4.0) < a0/2.0+tol)
-      {
-	load(i,0) = 0.5*(strong_patch_shear_load+shear_load);
-      }
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - (length_x / 2.0 + strength_barrier_center)) < a0 / 2.0 + tol &&
+        std::abs(coords(i, 2) - length_z / 2.0 + length_z_rpt / 4.0) < a0 / 2.0 + tol) {
+      load(i, 0) = 0.5 * (strong_patch_shear_load + shear_load);
+    }
   }
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - (length_x/2.0+strength_barrier_center)) < a0/2.0-tol &&
-	std::abs( coords(i,2) - length_z/2.0 + length_z_rpt/4.0) < a0/2.0-tol)
-      {
-	load(i,0) = strong_patch_shear_load;
-      }
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - (length_x / 2.0 + strength_barrier_center)) < a0 / 2.0 - tol &&
+        std::abs(coords(i, 2) - length_z / 2.0 + length_z_rpt / 4.0) < a0 / 2.0 - tol) {
+      load(i, 0) = strong_patch_shear_load;
+    }
   }
 
   //-------------
   // strengh barrier lower
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - (length_x/2.0-strength_barrier_center)) < a0/2.0+tol &&
-	std::abs( coords(i,2) - length_z/2.0 + length_z_rpt/4.0) < a0/2.0+tol)
-      {
-	load(i,0) = 0.5*(weak_patch_shear_load+shear_load);
-      }
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - (length_x / 2.0 - strength_barrier_center)) < a0 / 2.0 + tol &&
+        std::abs(coords(i, 2) - length_z / 2.0 + length_z_rpt / 4.0) < a0 / 2.0 + tol) {
+      load(i, 0) = 0.5 * (weak_patch_shear_load + shear_load);
+    }
   }
 
-  for (int i=0; i<mesh.getNbLocalNodes(); i++) {
-    if (std::abs( coords(i,0) - (length_x/2.0-strength_barrier_center)) < a0/2.0-tol &&
-	std::abs( coords(i,2) - length_z/2.0 + length_z_rpt/4.0) < a0/2.0-tol)
-      {
-	load(i,0) = weak_patch_shear_load;
-      }
+  for (int i = 0; i < mesh.getNbLocalNodes(); i++) {
+    if (std::abs(coords(i, 0) - (length_x / 2.0 - strength_barrier_center)) < a0 / 2.0 - tol &&
+        std::abs(coords(i, 2) - length_z / 2.0 + length_z_rpt / 4.0) < a0 / 2.0 - tol) {
+      load(i, 0) = weak_patch_shear_load;
+    }
   }
 
   //--------------
 
   // dumping
-  std::string bname = "TPV205_N"+std::to_string(nb_nodes_x)
-    +"_s"+std::to_string((int)domain_factor)+"."+std::to_string((int)((fmod(domain_factor,1))*100))
-    +"_tf0."+std::to_string((int)(time_step_factor*100)/10)+std::to_string((int)(time_step_factor*100)%10)
-    +"_pc"+std::to_string(nb_pc);
+  std::string bname = "TPV205_N" + std::to_string(nb_nodes_x) + "_s" + std::to_string((int)domain_factor) + "." + std::to_string((int)((fmod(domain_factor, 1)) * 100)) + "_tf0." + std::to_string((int)(time_step_factor * 100) / 10) + std::to_string((int)(time_step_factor * 100) % 10) + "_pc" + std::to_string(nb_pc);
 
   if (is_unimat_interface)
-    bname +="_unimat";
+    bname += "_unimat";
   if (no_residual)
-    bname +="_nores";
+    bname += "_nores";
 
-  std::cout<<bname<<std::endl;
+  std::cout << bname << std::endl;
 
-  interface->initDump(bname,".",Dumper::Format::Binary);
+  interface->initDump(bname, ".", Dumper::Format::Binary);
 
   interface->registerDumpField("cohesion");
   interface->registerDumpField("top_disp");
@@ -304,18 +313,18 @@ int main(int argc, char *argv[]) {
   */
   interface->registerDumpField("tau_c");
 
-  interface->dump(0,0);
+  interface->dump(0, 0);
   if (!s_dump)
     s_dump = dump_int / time_step + 1;
 
-  if (world_rank==0) {
+  if (world_rank == 0) {
     std::cout << "time step     = " << time_step << std::endl;
     std::cout << "nb time steps = " << nb_time_steps << std::endl;
     std::cout << "s_dump = " << s_dump << std::endl;
   }
 
-  if (world_rank==0) std::cout << "dumping..."<< std::endl;
-  
+  if (world_rank == 0) std::cout << "dumping..." << std::endl;
+
   // free surface
 
   HalfSpace * top = &interface->getTop();
@@ -331,23 +340,23 @@ int main(int argc, char *argv[]) {
   double * u2_bot_p = bot->getDisp().data(2);
   double * v2_bot_p = bot->getVelo().data(2);
 
-  int ww=log(nb_time_steps)/log(10);
-  if (world_rank==0) {
-    std::cout<<"profiling:\n";
-    std::cout<<std::setw(ww)<<"s"<<"/"
-	     <<std::setw(ww)<<"smax"
-	     <<std::setw(10)<<"free surf"
-	     <<std::setw(10)<<"time step"
-	     <<std::setw(10)<<"dumping"<<"\n";
+  int ww = log(nb_time_steps) / log(10);
+  if (world_rank == 0) {
+    std::cout << "profiling:\n";
+    std::cout << std::setw(ww) << "s" << "/"
+              << std::setw(ww) << "smax"
+              << std::setw(10) << "free surf"
+              << std::setw(10) << "time step"
+              << std::setw(10) << "dumping" << "\n";
   }
   // time stepping
 
-  for (int s=1; s<=nb_time_steps; ++s) {
+  for (int s = 1; s <= nb_time_steps; ++s) {
     struct timeval t0, t1, t2, t3;
 
-    if (false){//world_rank==0 && s%10==0) {
+    if (false) { //world_rank==0 && s%10==0) {
       std::cout << "s=" << s << "/" << nb_time_steps << "\r";
-      std::cout<<std::flush;
+      std::cout << std::flush;
     }
 
     gettimeofday(&t0, NULL);
@@ -356,24 +365,24 @@ int main(int argc, char *argv[]) {
     if (world_rank == mesh.getRoot()) { // only works with SimpleMesh
       int nb_nodes_x = mesh.getNbGlobalNodes(0);
       int nb_nodes_z = mesh.getNbGlobalNodes(2);
-      
+
       for (int i = 0; i < nb_nodes_x; ++i) {
-	for (int j = 1; j < nb_nodes_z / 2; ++j) {
-	  int ij = i * nb_nodes_z + j;
-	  int ijsym = i * nb_nodes_z + nb_nodes_z - j;
-	  
-	  u0_top_p[ijsym] =  u0_top_p[ij];
-	  v0_top_p[ijsym] =  v0_top_p[ij];
-	  u2_top_p[ijsym] = -u2_top_p[ij];
-	  v2_top_p[ijsym] = -v2_top_p[ij];
-	  
-	  if (!is_unimat_interface) {
-	    u0_bot_p[ijsym] =  u0_bot_p[ij];
-	    v0_bot_p[ijsym] =  v0_bot_p[ij];
-	    u2_bot_p[ijsym] = -u2_bot_p[ij];
-	    v2_bot_p[ijsym] = -v2_bot_p[ij];
-	  }
-	}
+        for (int j = 1; j < nb_nodes_z / 2; ++j) {
+          int ij = i * nb_nodes_z + j;
+          int ijsym = i * nb_nodes_z + nb_nodes_z - j;
+
+          u0_top_p[ijsym] = u0_top_p[ij];
+          v0_top_p[ijsym] = v0_top_p[ij];
+          u2_top_p[ijsym] = -u2_top_p[ij];
+          v2_top_p[ijsym] = -v2_top_p[ij];
+
+          if (!is_unimat_interface) {
+            u0_bot_p[ijsym] = u0_bot_p[ij];
+            v0_bot_p[ijsym] = v0_bot_p[ij];
+            u2_bot_p[ijsym] = -u2_bot_p[ij];
+            v2_bot_p[ijsym] = -v2_bot_p[ij];
+          }
+        }
       }
     }
     gettimeofday(&t1, NULL);
@@ -383,23 +392,23 @@ int main(int argc, char *argv[]) {
 
     gettimeofday(&t2, NULL);
 
-    if (world_rank==0) //dump
+    if (world_rank == 0) //dump
       if (s % s_dump == 0)
-	interface->dump(s,s*time_step);
+        interface->dump(s, s * time_step);
 
     gettimeofday(&t3, NULL);
 
     if (world_rank == 0 && s % s_dump == 0) {
-      std::cout<<std::setw(ww)<<s<<"/"
-	       <<std::setw(ww)<<nb_time_steps
-	       <<std::setw(10)<< (t1.tv_sec-t0.tv_sec) + (t1.tv_usec-t0.tv_usec) *1e-6
-	       <<std::setw(10)<< (t2.tv_sec-t1.tv_sec) + (t2.tv_usec-t1.tv_usec) *1e-6
-	       <<std::setw(10)<< (t3.tv_sec-t2.tv_sec) + (t3.tv_usec-t2.tv_usec) *1e-6 << "\n";
+      std::cout << std::setw(ww) << s << "/"
+                << std::setw(ww) << nb_time_steps
+                << std::setw(10) << (t1.tv_sec - t0.tv_sec) + (t1.tv_usec - t0.tv_usec) * 1e-6
+                << std::setw(10) << (t2.tv_sec - t1.tv_sec) + (t2.tv_usec - t1.tv_usec) * 1e-6
+                << std::setw(10) << (t3.tv_sec - t2.tv_sec) + (t3.tv_usec - t2.tv_usec) * 1e-6 << "\n";
       std::cout.flush();
     }
   }
 
-  if (world_rank==0)
+  if (world_rank == 0)
     std::cout << "Cleaning up..." << std::endl;
 
   delete interface;

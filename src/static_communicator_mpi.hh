@@ -41,7 +41,7 @@
 #include <mpi.h>
 #else
 typedef int MPI_Op;
-static const MPI_Op MPI_MAX=0;
+static const MPI_Op MPI_MAX = 0;
 static const MPI_Op MPI_MIN = 1;
 #endif
 
@@ -100,7 +100,7 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
 
-  void barrier(){
+  void barrier() {
 #ifdef UCA_USE_MPI
     MPI_Barrier(MPI_communicator);
 #endif
@@ -110,22 +110,22 @@ public:
 
   template <typename T> void recv(T * buffer, int size, int sender, int tag);
 
-  template <typename T> void scatter(T * buffer, int size_per_proc, int root_rank=0);
+  template <typename T> void scatter(T * buffer, int size_per_proc, int root_rank = 0);
 
-  template <typename T> void scatter(T * root_rank_buffer, T* leaf_buffer, int size_per_proc, int root_rank=0);
+  template <typename T> void scatter(T * root_rank_buffer, T * leaf_buffer, int size_per_proc, int root_rank = 0);
 
-  template <typename T> void  gather(T * buffer, int size, int root_rank=0);
+  template <typename T> void gather(T * buffer, int size, int root_rank = 0);
 
-  template <typename T> void  gather(T* root_rank_buffer, T * leaf_buffer, int size, int root_rank=0);
-  
+  template <typename T> void gather(T * root_rank_buffer, T * leaf_buffer, int size, int root_rank = 0);
+
   template <typename T> void allGather(T * buffer, int size);
 
-  template <typename T> void allGather(T * root_rank_buffer, T* leaf_buffer, int size);
+  template <typename T> void allGather(T * root_rank_buffer, T * leaf_buffer, int size);
 
-  template <typename T> void broadcast(T * values, int nb_values, int root_rank=0);
+  template <typename T> void broadcast(T * values, int nb_values, int root_rank = 0);
 
-  template <typename T> void allReduce(T * send_data, T * recv_data,  int count,
-				       const MPI_Op & op);
+  template <typename T> void allReduce(T * send_data, T * recv_data, int count,
+                                       const MPI_Op & op);
 
   /*
   template <typename T> void reduce(T * values, int nb_values,
@@ -147,12 +147,12 @@ public:
   /* ------------------------------------------------------------------------ */
 protected:
   // MPI common world
-  int world_size=1;
-  int world_rank=0;
+  int world_size = 1;
+  int world_rank = 0;
 
 private:
 
-  static StaticCommunicatorMPI *static_communicator;
+  static StaticCommunicatorMPI * static_communicator;
   static bool is_instantiated;
 
 #ifdef UCA_USE_MPI

@@ -38,12 +38,14 @@ using namespace uguca;
 
 class TestMesh : public SimpleMesh {
 public:
-  TestMesh(double Lx, int Nx) : SimpleMesh(Lx,Nx) {}
+  TestMesh(double Lx, int Nx) :
+      SimpleMesh(Lx, Nx) {}
   TestMesh(double Lx, int Nx,
-	   double Lz, int Nz) : SimpleMesh(Lx,Nx,Lz,Nz) {}
+           double Lz, int Nz) :
+      SimpleMesh(Lx, Nx, Lz, Nz) {}
 };
 
-int main(){
+int main() {
 
   //int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
@@ -56,31 +58,31 @@ int main(){
 
 
   // construct 2D mesh
-  if (prank==0)
+  if (prank == 0)
     printf("==============\n2D mesh\n==============\n");
-  TestMesh mesh2d(length_x,nb_nodes_x);
+  TestMesh mesh2d(length_x, nb_nodes_x);
 
-  if (prank==0)
+  if (prank == 0)
     std::cout << "test 2d coords" << std::endl;
 
   const TwoDVector & coords2d = mesh2d.getLocalCoords();
 
-  if (prank==0) {
+  if (prank == 0) {
 
     int nx = mesh2d.getNbLocalNodes();
-    for (int i=0; i<nx;++i){
-      if (std::abs(coords2d(i,0) - mesh2d.getLength(0)*i/nx)>1e-6){
-	std::cerr << "error0\n";
-	return 1; // failure
+    for (int i = 0; i < nx; ++i) {
+      if (std::abs(coords2d(i, 0) - mesh2d.getLength(0) * i / nx) > 1e-6) {
+        std::cerr << "error0\n";
+        return 1; // failure
       }
-      if (std::abs(coords2d(i,1) - 0.0)>1e-6){
-	std::cerr << "error1\n";
-	return 1; // failure
+      if (std::abs(coords2d(i, 1) - 0.0) > 1e-6) {
+        std::cerr << "error1\n";
+        return 1; // failure
       }
     }
   }
 
-  else if (prank>0) {
+  else if (prank > 0) {
 
     int n = mesh2d.getNbLocalNodes();
     if (n != 0) {
@@ -89,40 +91,40 @@ int main(){
     }
   }
 
-  
+
   // construct 3D mesh
-  if (prank==0)
+  if (prank == 0)
     printf("==============\n3D mesh\n==============\n");
-  TestMesh mesh3d(length_x,nb_nodes_x,
-		  length_z,nb_nodes_z);
+  TestMesh mesh3d(length_x, nb_nodes_x,
+                  length_z, nb_nodes_z);
 
 
   const TwoDVector & coords3d = mesh3d.getLocalCoords();
 
-  if (prank==0) {
+  if (prank == 0) {
 
     int nx = mesh3d.getNbGlobalNodes(0);
     int nz = mesh3d.getNbGlobalNodes(2);
-    for (int i=0; i<nx;++i) {
-      for (int j=0; j<nz; ++j) {
-	int ij=i*nz+j;
-	if (std::abs(coords3d(ij,0) - mesh3d.getLength(0)*i/nx) > 1e-6) {
-	  std::cerr << "error0\n";
-	  return 1; // failure
-	}
-	if (std::abs(coords3d(ij,1) - 0.0) > 1e-6) {
-	  std::cerr << "error1\n";
-	  return 1; // failure
-	}
-	if (std::abs(coords3d(ij,2) - mesh3d.getLength(2)*j/nz) > 1e-6) {
-	  std::cout<<"error2\n";
-	  return 1; // failure
-	}
+    for (int i = 0; i < nx; ++i) {
+      for (int j = 0; j < nz; ++j) {
+        int ij = i * nz + j;
+        if (std::abs(coords3d(ij, 0) - mesh3d.getLength(0) * i / nx) > 1e-6) {
+          std::cerr << "error0\n";
+          return 1; // failure
+        }
+        if (std::abs(coords3d(ij, 1) - 0.0) > 1e-6) {
+          std::cerr << "error1\n";
+          return 1; // failure
+        }
+        if (std::abs(coords3d(ij, 2) - mesh3d.getLength(2) * j / nz) > 1e-6) {
+          std::cout << "error2\n";
+          return 1; // failure
+        }
       }
     }
   }
 
-  else if (prank>0) {
+  else if (prank > 0) {
 
     int n = mesh3d.getNbLocalNodes();
     if (n != 0) {
@@ -130,9 +132,9 @@ int main(){
       return 1; // failure
     }
   }
-  
-  
-  if (prank==0)
+
+
+  if (prank == 0)
     std::cout << "all checks passed -> overall success" << std::endl;
 
   StaticCommunicatorMPI::getInstance()->finalize();

@@ -38,28 +38,27 @@ __BEGIN_UGUCA__
 /* -------------------------------------------------------------------------- */
 
 BarrasLaw::BarrasLaw(BaseMesh & mesh,
-		     double tau_max_default,
-		     double delta_c_default,
-		     const std::string & name) :
-  InterfaceLaw(mesh,name),
-  tau_max(mesh),
-  delta_c(mesh),
-  gap_norm(mesh)
-{
+                     double tau_max_default,
+                     double delta_c_default,
+                     const std::string & name) :
+    InterfaceLaw(mesh, name),
+    tau_max(mesh),
+    delta_c(mesh),
+    gap_norm(mesh) {
   this->tau_max.setAllValuesTo(tau_max_default);
-  this->tau_max.setName(name+"_tau_max");
-  
+  this->tau_max.setName(name + "_tau_max");
+
   this->delta_c.setAllValuesTo(delta_c_default);
-  this->delta_c.setName(name+"_delta_c");
-  
+  this->delta_c.setName(name + "_delta_c");
+
   this->gap_norm.zeros();
-  this->gap_norm.setName(name+"_gap_norm");
+  this->gap_norm.setName(name + "_gap_norm");
 }
 
 /* -------------------------------------------------------------------------- */
 void BarrasLaw::computeCohesiveForces(NodalField & cohesion,
                                       bool predicting,
-				      unsigned int ts_factor) {
+                                      unsigned int ts_factor) {
 
   // find current gap
   NodalField gap(this->mesh, cohesion.getComponents());
@@ -86,18 +85,18 @@ void BarrasLaw::computeCohesiveForces(NodalField & cohesion,
     double rel_gap = this->gap_norm(n) / delta_c(n);
     double strength = tau_max(n) * std::max(0., 1 - rel_gap);
 
-    cohesion(n,1) = std::min(cohesion(n,1), strength);
+    cohesion(n, 1) = std::min(cohesion(n, 1), strength);
 
     // maximal shear cohesive force given by strength.
     // keep orientation of shear force
-    alpha(n) = std::min(1.,std::abs(strength / shear_trac_norm(n)));
+    alpha(n) = std::min(1., std::abs(strength / shear_trac_norm(n)));
   }
 
   // only in shear direction
-  for (const auto& d : cohesion.getComponents()) {
-    if (d==1) // ignore normal direction
+  for (const auto & d : cohesion.getComponents()) {
+    if (d == 1) // ignore normal direction
       continue;
-    cohesion.multiplyByScalarField(alpha,d);
+    cohesion.multiplyByScalarField(alpha, d);
   }
 }
 
@@ -127,7 +126,7 @@ void BarrasLaw::registerToRestart(Restart & restart) {
   restart.registerIO(this->tau_max);
   restart.registerIO(this->delta_c);
   restart.registerIO(this->gap_norm);
-  
+
   InterfaceLaw::registerToRestart(restart);
 }
 

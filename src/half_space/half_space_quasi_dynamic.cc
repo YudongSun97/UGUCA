@@ -35,17 +35,17 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 HalfSpaceQuasiDynamic::HalfSpaceQuasiDynamic(Material & material,
-					     FFTableMesh & mesh,
-					     int side_factor,
-					     SpatialDirectionSet components,
-					     const std::string & name) :
-  HalfSpaceDynamic(material, mesh, side_factor, components, name) {
+                                             FFTableMesh & mesh,
+                                             int side_factor,
+                                             SpatialDirectionSet components,
+                                             const std::string & name) :
+    HalfSpaceDynamic(material, mesh, side_factor, components, name) {
 
 #ifdef UCA_VERBOSE
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   std::cout << "HSQD construct (prank="
-	    << prank << "): " << this->name
-	    << " : " << this->mesh.getNbLocalFFT() << std::endl;
+            << prank << "): " << this->name
+            << " : " << this->mesh.getNbLocalFFT() << std::endl;
 #endif // UCA_VERBOSE
 }
 
@@ -69,9 +69,9 @@ void HalfSpaceQuasiDynamic::initConvolutions() {
 
 /* -------------------------------------------------------------------------- */
 void HalfSpaceQuasiDynamic::computeStressFourierCoeff(bool predicting,
-						      bool correcting,
-						      SolverMethod sm,
-						      unsigned int /*ts_factor*/) {
+                                                      bool correcting,
+                                                      SolverMethod sm,
+                                                      unsigned int /*ts_factor*/) {
   if (sm == _quasi_dynamic)
     this->computeStressFourierCoeffQuasiDynamic(predicting, correcting);
   else
@@ -80,7 +80,7 @@ void HalfSpaceQuasiDynamic::computeStressFourierCoeff(bool predicting,
 
 /* -------------------------------------------------------------------------- */
 void HalfSpaceQuasiDynamic::computeStressFourierCoeffQuasiDynamic(bool predicting,
-								  bool /*correcting*/) {
+                                                                  bool /*correcting*/) {
 
   // compute convolutions (with current U instead of history of U)
   this->convols.convolveSteadyState();

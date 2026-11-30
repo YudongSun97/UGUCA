@@ -42,9 +42,8 @@ __BEGIN_UGUCA__
  * local==global for spatial domain
  * operations in fourier domain can be performed in parallel by default
  */
-SimpleMesh::SimpleMesh(double Lx, int Nx) : 
-  DistributedFFTableMesh(Lx,Nx)
-{
+SimpleMesh::SimpleMesh(double Lx, int Nx) :
+    DistributedFFTableMesh(Lx, Nx) {
   this->init();
 }
 
@@ -57,9 +56,8 @@ SimpleMesh::SimpleMesh(double Lx, int Nx) :
  *
  */
 SimpleMesh::SimpleMesh(double Lx, int Nx,
-		       double Lz, int Nz) :
-  DistributedFFTableMesh(Lx,Nx,Lz,Nz)
-{
+                       double Lz, int Nz) :
+    DistributedFFTableMesh(Lx, Nx, Lz, Nz) {
   this->init();
 }
 
@@ -70,12 +68,11 @@ SimpleMesh::~SimpleMesh() {}
 void SimpleMesh::init() {
   // coords only exist on root
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
-  
+
   if (prank == this->root) {
     // use const cast: not changing length, only content
-    this->initSimpleCoords(const_cast<TwoDVector&>(this->getLocalCoords()));
-  }
-  else { // prank != root
+    this->initSimpleCoords(const_cast<TwoDVector &>(this->getLocalCoords()));
+  } else { // prank != root
     BaseMesh::resize(0);
   }
 }
@@ -96,17 +93,17 @@ void SimpleMesh::initSimpleCoords(TwoDVector & coords) {
   // determine element size
   double dx = this->getDelta(0);
   double dz = this->getDelta(2);
-  
-  // fill coords for this mesh
-  for (int i=0; i<this->nb_nodes_global[0]; ++i) {
-    for (int j=0; j< this->nb_nodes_global[2]; ++j) {
-      int ij = i*this->nb_nodes_global[2] + j;
 
-      coords(ij,0) = i*dx;
-      coords(ij,1) = 0.0; // we are on the xz plane
-	
-      if (this->dim==3)
-	coords(ij,2) = j*dz;
+  // fill coords for this mesh
+  for (int i = 0; i < this->nb_nodes_global[0]; ++i) {
+    for (int j = 0; j < this->nb_nodes_global[2]; ++j) {
+      int ij = i * this->nb_nodes_global[2] + j;
+
+      coords(ij, 0) = i * dx;
+      coords(ij, 1) = 0.0; // we are on the xz plane
+
+      if (this->dim == 3)
+        coords(ij, 2) = j * dz;
     }
   }
 }

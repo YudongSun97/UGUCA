@@ -46,11 +46,11 @@ class Convolutions {
   /* ------------------------------------------------------------------------ */
 protected:
   typedef std::vector<std::shared_ptr<PreintKernel>> PIKernelVector;
-  typedef std::map<Krnl,PIKernelVector> PIKernelMap;
-  typedef std::pair<Krnl,unsigned int> ConvPair;
-  typedef std::map<ConvPair,VecComplex> ConvMap;
-  
-  
+  typedef std::map<Krnl, PIKernelVector> PIKernelMap;
+  typedef std::pair<Krnl, unsigned int> ConvPair;
+  typedef std::map<ConvPair, VecComplex> ConvMap;
+
+
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
@@ -63,10 +63,10 @@ public:
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
-  
+
   // preintegrate kernels
   void preintegrate(Material & material, Krnl kernel,
-		    double scale_factor, double time_step);
+                    double scale_factor, double time_step);
 
   // initialize a convolution computation
   void init(ConvPair conv);
@@ -76,7 +76,7 @@ public:
 
   // compute convolution results for steady state (i.e. U constant)
   void convolveSteadyState();
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -84,7 +84,7 @@ public:
 
   /// returns the convolution result if it exists, otherwise vector of zeros
   const VecComplex & getResult(ConvPair pair) const;
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
@@ -92,11 +92,11 @@ private:
 
   // field to convolve on
   HistFFTableNodalField & field;
-  
+
   // preintegrated kernels [kernel][mode]
   // e.g., pi_kernels[Krnl::H00][1]
   PIKernelMap pi_kernels;
-  
+
   /// convolution results
   ConvMap results;
 

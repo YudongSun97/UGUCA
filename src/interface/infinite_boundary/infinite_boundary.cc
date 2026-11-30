@@ -35,16 +35,16 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 InfiniteBoundary::InfiniteBoundary(FFTableMesh & mesh,
-				   SpatialDirectionSet components,
-				   int side_factor,
-				   Material & material,
-				   const std::string & name,
-				   const SolverMethod & method) :
-  Interface(mesh,components,name),
-  external(mesh,components,"external") {
+                                   SpatialDirectionSet components,
+                                   int side_factor,
+                                   Material & material,
+                                   const std::string & name,
+                                   const SolverMethod & method) :
+    Interface(mesh, components, name),
+    external(mesh, components, "external") {
 
-  this->hs = HalfSpace::newHalfSpace(material, mesh, side_factor, components, this->name+"_hs", method);
-  
+  this->hs = HalfSpace::newHalfSpace(material, mesh, side_factor, components, this->name + "_hs", method);
+
   this->half_spaces.resize(1);
   this->half_spaces[0] = this->hs;
 }
@@ -53,7 +53,7 @@ InfiniteBoundary::InfiniteBoundary(FFTableMesh & mesh,
 InfiniteBoundary::~InfiniteBoundary() {
   delete this->hs;
 }
-				   
+
 /* -------------------------------------------------------------------------- */
 void InfiniteBoundary::computeResidual() {
   this->hs->computeResidual(this->external);
@@ -64,7 +64,7 @@ void InfiniteBoundary::predictTimeStepDirichlet() {
 
   // copy v to scratch memory
   this->updateVelocity();
-  
+
   // Predict
   // u* = u + v * dt
   this->computeDisplacement(true);
@@ -100,14 +100,14 @@ void InfiniteBoundary::computeExternal() {
 
   int sf = this->hs->getSideFactor();
 
-  for (const auto& d : this->external.getComponents()) {
-    double *int_p =  this->hs->getInternal().data(d);
-    double *ext_p =  this->external.data(d);
-    double *velo_p = this->hs->getVelo().data(d);
+  for (const auto & d : this->external.getComponents()) {
+    double * int_p = this->hs->getInternal().data(d);
+    double * ext_p = this->external.data(d);
+    double * velo_p = this->hs->getVelo().data(d);
     double eta_d = eta[d];
 
     for (int n = 0; n < this->external.getNbNodes(); ++n) {
-      ext_p[n] = - sf * mu / Cs * eta_d * velo_p[n] + int_p[n];
+      ext_p[n] = -sf * mu / Cs * eta_d * velo_p[n] + int_p[n];
     }
   }
 }
@@ -129,13 +129,13 @@ void InfiniteBoundary::advanceTimeStepNeumann() {
 }
 
 /* -------------------------------------------------------------------------- */
-void InfiniteBoundary::registerDumpField(const std::string &field_name) {
+void InfiniteBoundary::registerDumpField(const std::string & field_name) {
 
   bool registered = false;
 
   registered = this->hs->registerDumpFieldToDumper(field_name,
-						   field_name,
-						   this);
+                                                   field_name,
+                                                   this);
 
   if (!registered)
     Interface::registerDumpField(field_name);

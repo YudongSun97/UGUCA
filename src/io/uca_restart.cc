@@ -33,17 +33,16 @@
 __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
-Restart::Restart(const std::string &bname,
-		 const std::string &path,
-		 const Format format) :
-  BaseIO() {
+Restart::Restart(const std::string & bname,
+                 const std::string & path,
+                 const Format format) :
+    BaseIO() {
   this->initIO(bname, path, format);
   this->precision = 12; // restart should be precise
 }
 
 /* -------------------------------------------------------------------------- */
 Restart::~Restart() {
-
 }
 
 /* -------------------------------------------------------------------------- */
@@ -55,13 +54,8 @@ void Restart::setBaseName(const std::string & bname) {
 /* -------------------------------------------------------------------------- */
 std::string Restart::getFilePath(const std::string & name, unsigned int number) {
 
-  std::string path_to_file = this->path + BaseIO::directorySeparator()
-    + this->folder_name + BaseIO::directorySeparator()
-    + name
-    + this->rank_str + std::to_string(StaticCommunicatorMPI::getInstance()->whoAmI())
-    + ".s" + std::to_string(number)
-    + this->file_extension;
-  
+  std::string path_to_file = this->path + BaseIO::directorySeparator() + this->folder_name + BaseIO::directorySeparator() + name + this->rank_str + std::to_string(StaticCommunicatorMPI::getInstance()->whoAmI()) + ".s" + std::to_string(number) + this->file_extension;
+
   return path_to_file;
 }
 
@@ -73,18 +67,18 @@ void Restart::dump(unsigned int step) {
   // open files
   FieldMap::iterator f_it = this->registered_fields.begin();
   FieldMap::iterator f_end = this->registered_fields.end();
-  for (; f_it!=f_end; ++f_it) {
+  for (; f_it != f_end; ++f_it) {
     this->open_files[f_it->first] = this->openFile(this->getFilePath(f_it->first, step),
-						   std::ios::out);
+                                                   std::ios::out);
   }
 
   HistoryMap::iterator h_it = this->registered_histories.begin();
   HistoryMap::iterator h_end = this->registered_histories.end();
-  for (; h_it!=h_end; ++h_it) {
+  for (; h_it != h_end; ++h_it) {
     this->open_files[h_it->first] = this->openFile(this->getFilePath(h_it->first, step),
-						   std::ios::out);
+                                                   std::ios::out);
   }
-  
+
   BaseIO::dump(step);
 
   this->closeFiles(true);
@@ -98,16 +92,16 @@ void Restart::load(unsigned int step) {
   // open files
   FieldMap::iterator f_it = this->registered_fields.begin();
   FieldMap::iterator f_end = this->registered_fields.end();
-  for (; f_it!=f_end; ++f_it) {
+  for (; f_it != f_end; ++f_it) {
     this->open_files[f_it->first] = this->openFile(this->getFilePath(f_it->first, step),
-						   std::ios::in);
+                                                   std::ios::in);
   }
 
   HistoryMap::iterator h_it = this->registered_histories.begin();
   HistoryMap::iterator h_end = this->registered_histories.end();
-  for (; h_it!=h_end; ++h_it) {
+  for (; h_it != h_end; ++h_it) {
     this->open_files[h_it->first] = this->openFile(this->getFilePath(h_it->first, step),
-						   std::ios::in);
+                                                   std::ios::in);
   }
 
   BaseIO::load(step);

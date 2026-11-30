@@ -36,16 +36,15 @@ __BEGIN_UGUCA__
 /* -------------------------------------------------------------------------- */
 
 BimatInterface::BimatInterface(FFTableMesh & mesh,
-			       SpatialDirectionSet components,
-			       Material & top_material,
-			       Material & bot_material,
-			       InterfaceLaw & law,
-			       const SolverMethod & method) :
-  Interface(mesh, components, law)
-{
-  this->top = HalfSpace::newHalfSpace(top_material, mesh,  1, components, this->name+"_top", method);
-  this->bot = HalfSpace::newHalfSpace(bot_material, mesh, -1, components, this->name+"_bot", method);
-  
+                               SpatialDirectionSet components,
+                               Material & top_material,
+                               Material & bot_material,
+                               InterfaceLaw & law,
+                               const SolverMethod & method) :
+    Interface(mesh, components, law) {
+  this->top = HalfSpace::newHalfSpace(top_material, mesh, 1, components, this->name + "_top", method);
+  this->bot = HalfSpace::newHalfSpace(bot_material, mesh, -1, components, this->name + "_bot", method);
+
   this->half_spaces.resize(2);
   this->half_spaces[0] = this->top;
   this->half_spaces[1] = this->bot;
@@ -60,7 +59,7 @@ BimatInterface::~BimatInterface() {
 /* -------------------------------------------------------------------------- */
 void BimatInterface::closingNormalGapForce(NodalField & close_force,
                                            bool predicting,
-					   unsigned int ts_factor) {
+                                           unsigned int ts_factor) {
 
   // check if the normal direction exists (it doesn't for antiplane)
   if (!close_force.getComponents().count(_y)) {
@@ -96,11 +95,11 @@ void BimatInterface::closingNormalGapForce(NodalField & close_force,
   fact_t /= fact_cf;
   fact_b /= fact_cf;
 
-  for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
     double u_1_gap = u_1_t[n] - u_1_b[n];
     double du_1_t = fact_t * (t0_1[n] + f_1_t[n]);
     double du_1_b = fact_b * (t0_1[n] + f_1_b[n]);
-    cf[n] = (u_1_gap/fact_cf + du_1_t + du_1_b);
+    cf[n] = (u_1_gap / fact_cf + du_1_t + du_1_b);
   }
 }
 
@@ -120,20 +119,20 @@ void BimatInterface::maintainShearGapForce(NodalField & maintain_force) {
 
   double fact_mf = fact_t + fact_b;
 
-  fact_t/=fact_mf;
-  fact_b/=fact_mf;
+  fact_t /= fact_mf;
+  fact_b /= fact_mf;
 
   // only in the shear and anti-shear direction
   SpatialDirectionSet comps = maintain_force.getComponents();
   comps.erase(_y);
-  for (const auto& d : comps) {
+  for (const auto & d : comps) {
     // accessors
     double * f_t = this->top->getInternal().data(d);
     double * f_b = this->bot->getInternal().data(d);
     double * t0 = this->load.data(d);
     double * mf = maintain_force.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       //better for numerical error
       mf[n] = t0[n] + (fact_t * f_t[n] + fact_b * f_b[n]);
     }
@@ -144,13 +143,13 @@ void BimatInterface::maintainShearGapForce(NodalField & maintain_force) {
 void BimatInterface::computeGap(NodalField & gap,
                                 bool predicting) {
 
-  for (const auto& d : gap.getComponents()) {
-    
+  for (const auto & d : gap.getComponents()) {
+
     double * top_disp = this->top->getDisp(predicting).data(d);
     double * bot_disp = this->bot->getDisp(predicting).data(d);
     double * gap_p = gap.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       gap_p[n] = top_disp[n] - bot_disp[n];
     }
   }
@@ -160,7 +159,7 @@ void BimatInterface::computeGap(NodalField & gap,
 void BimatInterface::computeGapVelocity(NodalField & gap_velo,
                                         bool predicting) {
 
-  for (const auto& d : gap_velo.getComponents()) {
+  for (const auto & d : gap_velo.getComponents()) {
 
     double * top_velo = this->top->getVelo(predicting).data(d);
     double * bot_velo = this->bot->getVelo(predicting).data(d);
@@ -173,22 +172,22 @@ void BimatInterface::computeGapVelocity(NodalField & gap_velo,
 }
 
 /* -------------------------------------------------------------------------- */
-void BimatInterface::registerDumpField(const std::string &field_name) {
+void BimatInterface::registerDumpField(const std::string & field_name) {
 
   bool registered = false;
   // field_name starts with "top"
   if (field_name.rfind("top", 0) == 0) {
     // cut away "top_" from field_name and give interface as dumper
     registered = this->top->registerDumpFieldToDumper(field_name.substr(4),
-						     field_name,
-						     this);
+                                                      field_name,
+                                                      this);
   }
   // field_name starts with "bot"
   else if (field_name.rfind("bot", 0) == 0) {
     // cut away "bot_" from field_name and give interface as dumper
     registered = this->bot->registerDumpFieldToDumper(field_name.substr(4),
-						      field_name,
-						      this);
+                                                      field_name,
+                                                      this);
   }
 
   if (!registered)

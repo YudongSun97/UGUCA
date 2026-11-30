@@ -35,14 +35,13 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 DefRigInterface::DefRigInterface(FFTableMesh & mesh,
-				 SpatialDirectionSet components,
-				 Material & top_material,
-				 InterfaceLaw & law,
-				 const SolverMethod & method) :
-  Interface(mesh, components, law)
-{
-  this->top = HalfSpace::newHalfSpace(top_material, mesh, 1, components, this->name+"_top", method);
-  
+                                 SpatialDirectionSet components,
+                                 Material & top_material,
+                                 InterfaceLaw & law,
+                                 const SolverMethod & method) :
+    Interface(mesh, components, law) {
+  this->top = HalfSpace::newHalfSpace(top_material, mesh, 1, components, this->name + "_top", method);
+
   this->half_spaces.resize(1);
   this->half_spaces[0] = this->top;
 
@@ -62,8 +61,8 @@ DefRigInterface::~DefRigInterface() {
 
 /* -------------------------------------------------------------------------- */
 void DefRigInterface::closingNormalGapForce(NodalField & close_force,
-					    bool predicting,
-					    unsigned int ts_factor) {
+                                            bool predicting,
+                                            unsigned int ts_factor) {
 
   // check if the normal direction exists (it doesn't for antiplane)
   if (!close_force.getComponents().count(_y)) {
@@ -82,7 +81,7 @@ void DefRigInterface::closingNormalGapForce(NodalField & close_force,
   this->computeGap(*gap, predicting);
   double * gap_1_p = gap->data(1);
 
-  for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
     double u_1_gap = gap_1_p[n] / fact_t;
     double du_1_t = t0_1[n] + f_1_t[n];
     cf[n] = u_1_gap + du_1_t;
@@ -95,14 +94,14 @@ void DefRigInterface::maintainShearGapForce(NodalField & maintain_force) {
   // only in the shear and anti-shear direction
   SpatialDirectionSet comps = maintain_force.getComponents();
   comps.erase(_y);
-  for (const auto& d : comps) {
+  for (const auto & d : comps) {
 
     // accessors
     double * f_t = this->top->getInternal().data(d);
     double * t0 = this->load.data(d);
     double * mf = maintain_force.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       mf[n] = t0[n] + f_t[n];
     }
   }
@@ -112,12 +111,12 @@ void DefRigInterface::maintainShearGapForce(NodalField & maintain_force) {
 void DefRigInterface::computeGap(NodalField & gap,
                                  bool predicting) {
 
-  for (const auto& d : gap.getComponents()) {
+  for (const auto & d : gap.getComponents()) {
 
     double * top_disp = this->top->getDisp(predicting).data(d);
     double * gap_p = gap.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       gap_p[n] = top_disp[n];
     }
   }
@@ -127,10 +126,10 @@ void DefRigInterface::computeGap(NodalField & gap,
 void DefRigInterface::computeGapVelocity(NodalField & gap_velo,
                                          bool predicting) {
 
-  for (const auto& d : gap_velo.getComponents()) {
-    
-    double *top_velo = this->top->getVelo(predicting).data(d);
-    double *gap_velo_p = gap_velo.data(d);
+  for (const auto & d : gap_velo.getComponents()) {
+
+    double * top_velo = this->top->getVelo(predicting).data(d);
+    double * gap_velo_p = gap_velo.data(d);
 
     for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       gap_velo_p[n] = top_velo[n];
@@ -146,8 +145,8 @@ void DefRigInterface::registerDumpField(const std::string & field_name) {
   if (field_name.rfind("top", 0) == 0) {
     // cut away "top_" from field_name and give interface as dumper
     registered = this->top->registerDumpFieldToDumper(field_name.substr(4),
-						      field_name,
-						      this);
+                                                      field_name,
+                                                      this);
   }
 
   if (!registered)

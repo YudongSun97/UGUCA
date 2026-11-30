@@ -45,11 +45,11 @@ public:
 
   // side factor top=1 bot=-1
   InfiniteBoundary(FFTableMesh & mesh,
-		   SpatialDirectionSet components,
-		   int side_factor,
-		   Material & material,
-		   const std::string & name = "inf_boundary",
-		   const SolverMethod & method = _dynamic);
+                   SpatialDirectionSet components,
+                   int side_factor,
+                   Material & material,
+                   const std::string & name = "inf_boundary",
+                   const SolverMethod & method = _dynamic);
 
   virtual ~InfiniteBoundary();
 
@@ -58,13 +58,13 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   void initConvolutions() { this->hs->initConvolutions(); }
-  
+
   void advanceTimeStepDirichlet();
   void predictTimeStepDirichlet();
   void advanceTimeStepNeumann();
 
   virtual void computeResidual();
-  
+
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
 
@@ -74,29 +74,29 @@ private:
   // due to inheritance from interface
   void closingNormalGapForce(NodalField &, bool, unsigned int) {
     throw std::runtime_error(
-	 "InfiniteBoundary::closingNormalGapForce not implemented.");
+        "InfiniteBoundary::closingNormalGapForce not implemented.");
   }
-  void maintainShearGapForce(NodalField & ) {
+  void maintainShearGapForce(NodalField &) {
     throw std::runtime_error(
-	 "InfiniteBoundary::maintainShearGapForce not implemented.");
+        "InfiniteBoundary::maintainShearGapForce not implemented.");
   }
   void computeGap(NodalField &, bool) {
     throw std::runtime_error(
-	 "InfiniteBoundary::computeGap not implemented.");
+        "InfiniteBoundary::computeGap not implemented.");
   }
   void computeGapVelocity(NodalField &, bool) {
     throw std::runtime_error(
-	 "InfiniteBoundary::computeGapVelocity not implemented.");
+        "InfiniteBoundary::computeGapVelocity not implemented.");
   }
   HalfSpace & getTop() {
     throw std::runtime_error(
-	 "InfiniteBoundary::getTop not implemented.");
+        "InfiniteBoundary::getTop not implemented.");
   }
   HalfSpace & getBot() {
     throw std::runtime_error(
-	 "InfiniteBoundary::getBot not implemented.");
+        "InfiniteBoundary::getBot not implemented.");
   }
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -107,7 +107,7 @@ public:
     return this->hs->getDisp(predicting);
   }
   NodalField & getVelo(bool predicting = false) {
-    return this->hs->getVelo(predicting); 
+    return this->hs->getVelo(predicting);
   }
 
   /* ------------------------------------------------------------------------ */

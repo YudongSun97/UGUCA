@@ -35,19 +35,19 @@
 
 using namespace uguca;
 
-int main(){
+int main() {
 
   std::cout << "start test: test_material" << std::endl;
 
   // information about material as reference for checks below
   // --------------------------------------------------------------
-  double E  = 2.;
+  double E = 2.;
   double nu = 0.25;
   double rho = 10.;
 
   // results
-  double mu_pstrain = 0.8; // shear modulus
-  double mu_pstress = 0.8; // shear modulus
+  double mu_pstrain = 0.8;      // shear modulus
+  double mu_pstress = 0.8;      // shear modulus
   double Cp_pstrain = 0.489898; // p-wave speed
   double Cp_pstress = 0.461880; // p-wave speed
   double Cs_pstrain = 0.282843; // s-wave speed
@@ -62,25 +62,25 @@ int main(){
 
   if ((pstrain.getShearModulus() - mu_pstrain) / mu_pstrain > 1e-5) {
     std::cout << "wrong shear modulus: "
-	      << pstrain.getShearModulus() << std::endl;
+              << pstrain.getShearModulus() << std::endl;
     return 1; // failure
   }
 
   if ((pstrain.getCp() - Cp_pstrain) / Cp_pstrain > 1e-5) {
     std::cout << "wrong p-wave speed: "
-	      << pstrain.getCp() << std::endl;
+              << pstrain.getCp() << std::endl;
     return 1; // failure
   }
 
   if ((pstrain.getCs() - Cs_pstrain) / Cs_pstrain > 1e-5) {
     std::cout << "wrong s-wave speed: "
-	      << pstrain.getCs() << std::endl;
+              << pstrain.getCs() << std::endl;
     return 1; // failure
   }
 
   if ((pstrain.getCr() - Cr_pstrain) / Cr_pstrain > 1e-5) {
     std::cout << "wrong R-wave speed: "
-	      << pstrain.getCr() << std::endl;
+              << pstrain.getCr() << std::endl;
     return 1; // failure
   }
   std::cout << "plane strain material correct -> success" << std::endl;
@@ -91,25 +91,25 @@ int main(){
 
   if ((pstress.getShearModulus() - mu_pstress) / mu_pstress > 1e-5) {
     std::cout << "wrong shear modulus: "
-	      << pstress.getShearModulus() << std::endl;
+              << pstress.getShearModulus() << std::endl;
     return 1; // failure
   }
 
   if ((pstress.getCp() - Cp_pstress) / Cp_pstress > 1e-5) {
     std::cout << "wrong p-wave speed: "
-	      << pstress.getCp() << std::endl;
+              << pstress.getCp() << std::endl;
     return 1; // failure
   }
 
   if ((pstress.getCs() - Cs_pstress) / Cs_pstress > 1e-5) {
     std::cout << "wrong s-wave speed: "
-	      << pstress.getCs() << std::endl;
+              << pstress.getCs() << std::endl;
     return 1; // failure
   }
 
   if ((pstress.getCr() - Cr_pstress) / Cr_pstress > 1e-5) {
     std::cout << "wrong R-wave speed: "
-	      << pstress.getCr() << std::endl;
+              << pstress.getCr() << std::endl;
     return 1; // failure
   }
   std::cout << "plane stress material correct -> success" << std::endl;

@@ -34,11 +34,11 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 BaseMesh::BaseMesh(int dim, int N) :
-  root(0),
-  dim(dim),
-  nb_nodes_local(N),
-  nb_nodes_local_alloc(N),
-  coords_local(dim,N) {}
+    root(0),
+    dim(dim),
+    nb_nodes_local(N),
+    nb_nodes_local_alloc(N),
+    coords_local(dim, N) {}
 
 /* -------------------------------------------------------------------------- */
 BaseMesh::~BaseMesh() {}

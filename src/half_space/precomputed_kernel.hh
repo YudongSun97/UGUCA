@@ -87,7 +87,6 @@ protected:
 
   // delta time of kernel entries
   double delta_t;
-
 };
 
 

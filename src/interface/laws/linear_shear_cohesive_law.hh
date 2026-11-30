@@ -54,10 +54,10 @@ public:
 
 
   LinearShearCohesiveLaw(BaseMesh & mesh,
-			 double Gc_default,
-			 double tau_c_default,
-			 double tau_r_default = 0.,
-			 const std::string & name = "lsclaw");
+                         double Gc_default,
+                         double tau_c_default,
+                         double tau_r_default = 0.,
+                         const std::string & name = "lsclaw");
 
   virtual ~LinearShearCohesiveLaw() {};
 
@@ -65,9 +65,9 @@ public:
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
- void computeCohesiveForces(NodalField & cohesion,
-                            bool predicting = false,
-			    unsigned int ts_factor = 1.);
+  void computeCohesiveForces(NodalField & cohesion,
+                             bool predicting = false,
+                             unsigned int ts_factor = 1.);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -75,11 +75,11 @@ public:
   // restart
   virtual void registerToRestart(Restart & restart);
 
- /* ------------------------------------------------------------------------ */
- /* Accessors                                                                */
- /* ------------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------------ */
+  /* Accessors                                                                */
+  /* ------------------------------------------------------------------------ */
 public:
-  NodalField & getGc()   { return this->G_c;   }
+  NodalField & getGc() { return this->G_c; }
   NodalField & getTauc() { return this->tau_c; }
   NodalField & getTaur() { return this->tau_r; }
 

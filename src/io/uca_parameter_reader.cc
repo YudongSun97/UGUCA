@@ -44,8 +44,8 @@ __BEGIN_UGUCA__
 /* -------------------------------------------------------------------------- */
 ParameterReader::ParameterReader() {
   // create default section
-  this->sections.insert(std::pair<std::string,std::shared_ptr<InputSection>>(ParameterReader::general,
-									     std::make_shared<InputSection>()));
+  this->sections.insert(std::pair<std::string, std::shared_ptr<InputSection>>(ParameterReader::general,
+                                                                              std::make_shared<InputSection>()));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -58,19 +58,19 @@ void ParameterReader::readInputFile(std::string file_name) {
 
   // start with general section
   std::string current_section = ParameterReader::general;
-  
+
   // open a file called file name
   std::ifstream infile;
   infile.open(file_name.c_str());
 
-  if(!infile.good()) {
+  if (!infile.good()) {
     std::cerr << "Cannot open file " << file_name << "!!!" << std::endl;
     exit(EXIT_FAILURE);
   }
 
   std::string line;
   std::string clean_line;
-  while(infile.good()) {
+  while (infile.good()) {
     getline(infile, line);
     clean_line = line;
 
@@ -78,58 +78,58 @@ void ParameterReader::readInputFile(std::string file_name) {
     size_t found_comment;
     found_comment = line.find_first_of(comment_char);
     if (found_comment != std::string::npos)
-      clean_line = line.substr(0,found_comment);
+      clean_line = line.substr(0, found_comment);
     if (clean_line.empty())
       continue;
 
     // this is a line with a parameter
     if (clean_line.find(equal_char) != std::string::npos) {
-    
+
       std::stringstream sstr(clean_line);
-      
+
       std::string keyword;
       std::string equal;
       std::string value;
-      
+
       // get keyword
       sstr >> keyword;
       size_t equal_p = keyword.find_first_of(equal_char);
       if (equal_p != std::string::npos) {
-	equal = keyword.substr(equal_p,std::string::npos);
-	keyword = keyword.substr(0,equal_p);
+        equal = keyword.substr(equal_p, std::string::npos);
+        keyword = keyword.substr(0, equal_p);
       }
-      
+
       // get equal
       if (equal.empty())
-	sstr >> equal;
+        sstr >> equal;
       if (equal.length() != 1) {
-	value = equal.substr(1,std::string::npos);
-	equal = equal[0];
+        value = equal.substr(1, std::string::npos);
+        equal = equal[0];
       }
       if (equal[0] != equal_char) {
-	std::cerr << " *** WARNING *** Unrespected convention! Ignore line: ";
-	std::cerr << clean_line << std::endl;
-	continue;
+        std::cerr << " *** WARNING *** Unrespected convention! Ignore line: ";
+        std::cerr << clean_line << std::endl;
+        continue;
       }
-      
+
       // get value
       if (value.empty())
-	sstr >> value;
-      
+        sstr >> value;
+
       // no value
       if (value.empty()) {
-	std::cerr << " *** WARNING *** No value given! Ignore line: ";
-	std::cerr << clean_line << std::endl;
-	continue;
+        std::cerr << " *** WARNING *** No value given! Ignore line: ";
+        std::cerr << clean_line << std::endl;
+        continue;
       }
-      
+
       // put value in map
       this->getSection(current_section).insert(keyword, value);
     }
     // this is the start of a section
     else if (clean_line.find(section_start_char) != std::string::npos) {
       std::stringstream sstr(clean_line);
-      
+
       std::string sec_type;
       std::string sec_name;
       std::string sec_open;
@@ -138,27 +138,25 @@ void ParameterReader::readInputFile(std::string file_name) {
 
       size_t open_p = sec_type.find_first_of(section_start_char);
       if (open_p != std::string::npos) { // one word without space to [
-	sec_open = sec_type[open_p];
-	sec_name = sec_type.substr(0,open_p);
-	sec_type = "section";
-      }
-      else { // two words
-	sstr >> sec_name;
-	open_p = sec_name.find_first_of(section_start_char);
-	if (open_p != std::string::npos) { // no space to [
-	  sec_open = sec_name[open_p];
-	  sec_name = sec_name.substr(0,open_p);
-	}
-	else {
-	  sstr >> sec_open;
-	}
+        sec_open = sec_type[open_p];
+        sec_name = sec_type.substr(0, open_p);
+        sec_type = "section";
+      } else { // two words
+        sstr >> sec_name;
+        open_p = sec_name.find_first_of(section_start_char);
+        if (open_p != std::string::npos) { // no space to [
+          sec_open = sec_name[open_p];
+          sec_name = sec_name.substr(0, open_p);
+        } else {
+          sstr >> sec_open;
+        }
       }
 
       // check syntax correct
       if ((sec_open.length() != 1) || sec_open[0] != section_start_char) {
-	std::cerr << " *** WARNING *** Unrespected convention! Ignore line: ";
-	std::cerr << clean_line << std::endl;
-	continue;
+        std::cerr << " *** WARNING *** Unrespected convention! Ignore line: ";
+        std::cerr << clean_line << std::endl;
+        continue;
       }
 
       // use name to store section
@@ -166,18 +164,18 @@ void ParameterReader::readInputFile(std::string file_name) {
 
       // create new section
       if (this->sections.find(current_section) == this->sections.end()) {
-	this->sections.insert(std::pair<std::string,std::shared_ptr<InputSection>>(current_section,
-										   std::make_shared<InputSection>(sec_type)));
+        this->sections.insert(std::pair<std::string, std::shared_ptr<InputSection>>(current_section,
+                                                                                    std::make_shared<InputSection>(sec_type)));
       }
     }
     // this is the end of a section
     else if (clean_line.find(section_end_char) != std::string::npos) {
 
       if (clean_line.length() != 1) {
-	std::cerr << " *** WARNING *** Unrespected convention! Ignore line: ";
-	std::cerr << clean_line << std::endl;
+        std::cerr << " *** WARNING *** Unrespected convention! Ignore line: ";
+        std::cerr << clean_line << std::endl;
       }
-      
+
       // everything outside a section goes into the general section
       current_section = ParameterReader::general;
     }
@@ -196,16 +194,17 @@ void ParameterReader::writeInputFile(std::string file_name) const {
   std::ofstream outfile;
   outfile.open(file_name.c_str());
 
-  for (auto const& sec : this->sections) {
+  for (auto const & sec : this->sections) {
 
     outfile << sec.second->getType() << " " << sec.first << " [" << std::endl;
 
-    const std::map<std::string,std::string> & data = sec.second->getData();
-    for (auto const& e : data) {
+    const std::map<std::string, std::string> & data = sec.second->getData();
+    for (auto const & e : data) {
       outfile << "  " << e.first << " = " << e.second << std::endl;
     }
 
-    outfile << "]" << std::endl << std::endl;
+    outfile << "]" << std::endl
+            << std::endl;
   }
 }
 
@@ -217,7 +216,7 @@ InputSection & ParameterReader::getSection(std::string name) {
 
   // if not in map
   if (it == this->sections.end()) {
-    throw std::runtime_error("Don't know input section: "+name);
+    throw std::runtime_error("Don't know input section: " + name);
   }
 
   return *(it->second);
@@ -231,84 +230,84 @@ InputSection & ParameterReader::getSection(std::string name) const {
 
   // if not in map
   if (it == this->sections.end()) {
-    throw std::runtime_error("Don't know input section: "+name);
+    throw std::runtime_error("Don't know input section: " + name);
   }
 
   return *(it->second);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 std::string ParameterReader::get<std::string>(std::string key,
-					      std::string section) const {
+                                              std::string section) const {
   return this->getSection(section).get<std::string>(key);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 double ParameterReader::get<double>(std::string key,
-				    std::string section) const {
+                                    std::string section) const {
   return this->getSection(section).get<double>(key);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 int ParameterReader::get<int>(std::string key,
-			      std::string section) const {
+                              std::string section) const {
   return this->getSection(section).get<int>(key);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 unsigned int ParameterReader::get<unsigned int>(std::string key,
-						std::string section) const {
+                                                std::string section) const {
   return this->getSection(section).get<unsigned int>(key);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 bool ParameterReader::get<bool>(std::string key,
-				std::string section) const {
+                                std::string section) const {
   return this->getSection(section).get<bool>(key);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 std::string ParameterReader::getOrUse<std::string>(std::string key,
-						   std::string alt_value,
-						   std::string section) const {
+                                                   std::string alt_value,
+                                                   std::string section) const {
   return this->getSection(section).get<std::string>(key, alt_value);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 double ParameterReader::getOrUse<double>(std::string key,
-					 double alt_value,
-					 std::string section) const {
+                                         double alt_value,
+                                         std::string section) const {
   return this->getSection(section).get<double>(key, alt_value);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 int ParameterReader::getOrUse<int>(std::string key,
-				   int alt_value,
-				   std::string section) const {
+                                   int alt_value,
+                                   std::string section) const {
   return this->getSection(section).get<int>(key, alt_value);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 unsigned int ParameterReader::getOrUse<unsigned int>(std::string key,
-						     unsigned int alt_value,
-						     std::string section) const {
+                                                     unsigned int alt_value,
+                                                     std::string section) const {
   return this->getSection(section).get<unsigned int>(key, alt_value);
 }
 
 /* -------------------------------------------------------------------------- */
-template<>
+template <>
 bool ParameterReader::getOrUse<bool>(std::string key,
-				     bool alt_value,
-				     std::string section) const {
+                                     bool alt_value,
+                                     std::string section) const {
   return this->getSection(section).get<bool>(key, alt_value);
 }
 

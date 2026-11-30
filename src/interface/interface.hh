@@ -47,18 +47,18 @@ class Interface : public Dumper {
 public:
 
   Interface(FFTableMesh & mesh,
-	    SpatialDirectionSet components,
-	    InterfaceLaw & law,
-	    const std::string & name = "interface");
+            SpatialDirectionSet components,
+            InterfaceLaw & law,
+            const std::string & name = "interface");
 
   virtual ~Interface() {}
 
 protected:
   // for inheritate object: infinite boundary
   Interface(FFTableMesh & mesh,
-	    SpatialDirectionSet components,
-	    const std::string & name = "interface");
-  
+            SpatialDirectionSet components,
+            const std::string & name = "interface");
+
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
@@ -75,17 +75,17 @@ public:
 
   // iteration of advancing one time step
   virtual void advanceTimeStep(SolverMethod solver_method = _dynamic,
-			       unsigned int ts_factor = 1);
-  
+                               unsigned int ts_factor = 1);
+
   // functions used during time stepping for each half-space
   virtual void computeDisplacement(bool predicting = false,
-				   unsigned int ts_factor = 1.);
+                                   unsigned int ts_factor = 1.);
   virtual void computeInternal(bool predicting = false,
-			       bool correcting = false,
-			       SolverMethod solver_method = _dynamic,
-			       unsigned int ts_factor = 1);
+                               bool correcting = false,
+                               SolverMethod solver_method = _dynamic,
+                               unsigned int ts_factor = 1);
   virtual void computeCohesion(bool predicting = false,
-			       unsigned int ts_factor = 1.);
+                               unsigned int ts_factor = 1.);
   virtual void computeResidual();
   virtual void computeVelocity(bool predicting = false);
 
@@ -99,7 +99,7 @@ public:
   // compute force needed to close normal gap
   virtual void closingNormalGapForce(NodalField & close_force,
                                      bool predicting = false,
-				     unsigned int ts_factor = 1.) = 0;
+                                     unsigned int ts_factor = 1.) = 0;
 
   // compute force needed to maintain current shear gap
   virtual void maintainShearGapForce(NodalField & maintain_force) = 0;
@@ -117,14 +117,14 @@ public:
 
   // restart
   virtual void registerToRestart(Restart & restart);
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
 
-  NodalField & getLoad()        { return this->load; }
-  NodalField & getCohesion()    { return this->cohesion; }
+  NodalField & getLoad() { return this->load; }
+  NodalField & getCohesion() { return this->cohesion; }
 
   virtual HalfSpace & getTop() = 0;
   virtual HalfSpace & getBot() = 0;
@@ -138,7 +138,7 @@ public:
 protected:
   // name of interface (in case there are more)
   std::string name;
-  
+
   // mesh
   FFTableMesh & mesh;
 

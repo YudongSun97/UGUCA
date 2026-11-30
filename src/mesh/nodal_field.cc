@@ -40,10 +40,10 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 NodalField::NodalField(BaseMesh & mesh,
-		       SpatialDirectionSet components,
-		       const std::string & name) :
-  name(name),
-  initialized(false) {
+                       SpatialDirectionSet components,
+                       const std::string & name) :
+    name(name),
+    initialized(false) {
   this->resize(mesh, components);
 }
 
@@ -52,7 +52,7 @@ void NodalField::resize(BaseMesh & mesh, SpatialDirectionSet components) {
   // do not initialize twice
   if (this->initialized)
     throw std::runtime_error("NodalField: do not initialize twice\n");
-  
+
   this->mesh = &mesh;
   this->components = components;
 
@@ -65,12 +65,12 @@ void NodalField::resize(BaseMesh & mesh, SpatialDirectionSet components) {
     }
     this->start.push_back(new_start);
   }
-  
+
 #ifdef UCA_VERBOSE
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   std::cout << "NF init (prank="
-	    << prank << "): " << this->name
-	    << " : " << this->start.back() << std::endl;
+            << prank << "): " << this->name
+            << " : " << this->start.back() << std::endl;
 #endif // UCA_VERBOSE
 
   // allocate space in storage and fill with zeros
@@ -82,8 +82,8 @@ void NodalField::resize(BaseMesh & mesh, SpatialDirectionSet components) {
 
 /* -------------------------------------------------------------------------- */
 void NodalField::resizeTo(const NodalField & other,
-			  SpatialDirectionSet components) {
-  
+                          SpatialDirectionSet components) {
+
   if (components.empty()) {
     components = other.components;
   }
@@ -101,28 +101,28 @@ void NodalField::setAllValuesTo(double value, int d) {
     throw std::runtime_error("NodalField: cannot set value\n");
 
   // check that this component exists
-  if (d!=-1 && !this->components.count(d)) 
-    throw std::runtime_error("NodalField "+this->name+" has no component "+std::to_string(d)+"\n");
-  
+  if (d != -1 && !this->components.count(d))
+    throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
+
   // if it should apply to all components
-  if (d==-1) 
+  if (d == -1)
     std::fill(this->storage.begin(), this->storage.end(), value);
   else { // only on a given component
-    std::fill(this->storage.begin()+this->start[d],
-	      this->storage.begin()+this->start[d+1], value);
+    std::fill(this->storage.begin() + this->start[d],
+              this->storage.begin() + this->start[d + 1], value);
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void NodalField::computeNorm(NodalField & norm,
-			     int ignore_dir) const {
+                             int ignore_dir) const {
   norm.zeros();
 
-  for (int n=0; n<this->getNbNodes(); ++n) {
-    for (const auto& d : this->components) {
+  for (int n = 0; n < this->getNbNodes(); ++n) {
+    for (const auto & d : this->components) {
       if (d == ignore_dir) continue;
 
-      norm(n) += (*this)(n,d) * (*this)(n,d);
+      norm(n) += (*this)(n, d) * (*this)(n, d);
     }
     norm(n) = std::sqrt(norm(n));
   }
@@ -132,25 +132,22 @@ void NodalField::computeNorm(NodalField & norm,
 void NodalField::multiplyByScalarField(const NodalField & scalar, int d) {
 
   // check that this component exists
-  if (!this->components.count(d)) 
-    throw std::runtime_error("NodalField "+this->name
-			     +" has no component "+std::to_string(d)+"\n");
+  if (!this->components.count(d))
+    throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
 
   // check that both have same length
   if (this->getNbNodes() != scalar.getNbNodes())
-    throw std::runtime_error("NodelFields "+this->name
-			     +" and "+scalar.getName()
-			     +" do not have same number of nodes\n");
+    throw std::runtime_error("NodelFields " + this->name + " and " + scalar.getName() + " do not have same number of nodes\n");
 
-  for (int n=0; n<this->getNbNodes(); ++n) {
-    (*this)(n,d) *= scalar(n); // do not give d to check that scalar is a scalar
+  for (int n = 0; n < this->getNbNodes(); ++n) {
+    (*this)(n, d) *= scalar(n); // do not give d to check that scalar is a scalar
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void NodalField::multiplyByScalarField(const NodalField & scalar) {
-  for (const auto& d : this->components)
-    this->multiplyByScalarField(scalar,d);
+  for (const auto & d : this->components)
+    this->multiplyByScalarField(scalar, d);
 }
 
 /* -------------------------------------------------------------------------- */
