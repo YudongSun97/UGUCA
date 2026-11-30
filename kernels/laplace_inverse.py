@@ -86,31 +86,33 @@ def h00inv(cdcs,tt,dt,do_save,nu,psss):
     print('invert H00...')
     sol=[invertlaplace(lambda s: h00(s,cdcs),t) for t in tt]
     if do_save:
-        save_to_txt(sol,dt,"nu{}{}_h00.txt".format(nu,psss))
+        save_to_txt(sol,dt,"nu{:.2f}{}_h00.txt".format(nu,psss))
     return sol
         
 def h01inv(cdcs,tt,dt,do_save,nu,psss):
     print('invert H01...')
     sol=[invertlaplace(lambda s: h01(s,cdcs),t) for t in tt]
     if do_save:
-        save_to_txt(sol,dt,"nu{}{}_h01.txt".format(nu,psss))
+        save_to_txt(sol,dt,"nu{:.2f}{}_h01.txt".format(nu,psss))
     return sol
         
 def h11inv(cdcs,tt,dt,do_save,nu,psss):
     print('invert H11...')
     sol=[invertlaplace(lambda s: h11(s,cdcs),t) for t in tt]
     if do_save:
-        save_to_txt(sol,dt,"nu{}{}_h11.txt".format(nu,psss))
+        save_to_txt(sol,dt,"nu{:.2f}{}_h11.txt".format(nu,psss))
     return sol
 
     
 #--------------------------------
 # do the inversion and generate files of H00, H01, H11
 def invert(nu=0.25,tcut=100,dt=0.05,plane_stress=False,do_save=True,do_plot=True):
+    if abs(100 * nu - round(100 * nu)) > 1e-6:
+        raise RuntimeError(f"kernel files are named with 2 decimals of nu, got nu = {nu}")
     if nu<0.0 or nu>0.5:
-        return RuntimeError("bounds of nu 0.0,0.5")
+        raise RuntimeError("bounds of nu 0.0,0.5")
     if tcut>300:
-        return RuntimeError("tcut <= 300")
+        raise RuntimeError("tcut <= 300")
 
     # print info for user
     print('nu      = {}'.format(nu))

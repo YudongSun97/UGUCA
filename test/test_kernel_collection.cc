@@ -111,6 +111,22 @@ int main(){
     std::cout << "value are correct -> success" << std::endl;
   }
 
+  // --------------------------------------
+  // check that nu with more than 2 decimals is rejected
+  std::cout << "check if nu = 0.333 throws an exception" << std::endl;
+  bool caught_exception = true;
+  try {
+    KernelCollection kc2;
+    kc2.readPrecomputedKernels(0.333, pstress);
+    caught_exception = false;
+  } catch (std::runtime_error & e) {
+    std::cout << "caught exception -> success" << std::endl;
+  }
+  if (!caught_exception) {
+    std::cout << "failed" << std::endl;
+    return 1; // failure
+  }
+
   std::cout << "all checks passed -> overall success" << std::endl;
   return 0; // success
 }

@@ -32,6 +32,11 @@
 #include "kernel_collection.hh"
 #include "precomputed_kernel.hh"
 
+#include <cmath>
+#include <cstdio>
+#include <stdexcept>
+#include <sstream>
+
 __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
@@ -53,14 +58,21 @@ KernelCollection::~KernelCollection() {
 void KernelCollection::readPrecomputedKernels(double nu, bool pstress,
 					      const std::string & path) {
 
-  std::string nu_str = std::to_string((int)(100*nu));
+  // kernel files are named after nu with 2 decimals, as laplace_inverse.py saves them
+  if (std::abs(100 * nu - std::round(100 * nu)) > 1e-6) {
+    std::stringstream e;
+    e << "KernelCollection: kernel files exist only for nu with 2 decimals, got nu = " << nu;
+    throw std::runtime_error(e.str());
+  }
+  char nu_str[16];
+  std::snprintf(nu_str, sizeof(nu_str), "%.2f", nu);
   std::string ps_str = "";
   if (pstress)
     ps_str = "_pstress";
 
-  this->H00 = new PrecomputedKernel(path+"nu0." + nu_str + ps_str + "_h00.txt");
-  this->H01 = new PrecomputedKernel(path+"nu0." + nu_str + ps_str + "_h01.txt");
-  this->H11 = new PrecomputedKernel(path+"nu0." + nu_str + ps_str + "_h11.txt");
+  this->H00 = new PrecomputedKernel(path + "nu" + nu_str + ps_str + "_h00.txt");
+  this->H01 = new PrecomputedKernel(path + "nu" + nu_str + ps_str + "_h01.txt");
+  this->H11 = new PrecomputedKernel(path + "nu" + nu_str + ps_str + "_h11.txt");
   this->H22 = new PrecomputedKernel(path+"h22.txt");
 
 }
