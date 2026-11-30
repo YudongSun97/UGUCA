@@ -1,0 +1,7 @@
+[tool.ruff]
+# Python formatting and linting (https://docs.astral.sh/ruff/)
+line-length = 100
+indent-width = 4            # PEP 8
+
+[tool.ruff.format]
+quote-style = "preserve"    # keep single or double quotes as written
