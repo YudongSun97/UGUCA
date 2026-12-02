@@ -408,7 +408,11 @@ void DistributedFFTableMesh::sortAndScatterFFTModes(T * Uglobal,
 						    T * buffer,
 						    int size,
 						    int root_rank) {
-  
+
+  // the buffers and maps for sorting only exist on the root of the mesh
+  if (root_rank != this->root)
+    throw std::runtime_error("only the mesh root can sort, scatter and gather\n");
+
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
 
   if (psize > 1) {
@@ -426,7 +430,11 @@ void DistributedFFTableMesh::gatherAndSortFFTModes(T * Uglobal,
 						   T * buffer,
 						   int size,
 						   int root_rank) {
-  
+
+  // the buffers and maps for sorting only exist on the root of the mesh
+  if (root_rank != this->root)
+    throw std::runtime_error("only the mesh root can sort, scatter and gather\n");
+
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
 
   if (psize > 1) {

@@ -37,6 +37,7 @@
 #include <cmath>
 #include <algorithm>
 #include <iostream>
+#include <stdexcept>
 
 __BEGIN_UGUCA__
 
@@ -319,6 +320,10 @@ template <typename T>
 void CustomMesh::sortAndScatterCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
 					   int size, int root_rank) {
 
+  // the buffers and maps for sorting only exist on the root of the mesh
+  if (root_rank != this->root)
+    throw std::runtime_error("only the mesh root can sort, scatter and gather\n");
+
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
 
   this->unsortCustomNodes(Uglobal, buffer, root_rank);
@@ -336,7 +341,11 @@ void CustomMesh::sortAndScatterCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
 template <typename T>
 void CustomMesh::gatherAndSortCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
 					  int size, int root_rank) {
-  
+
+  // the buffers and maps for sorting only exist on the root of the mesh
+  if (root_rank != this->root)
+    throw std::runtime_error("only the mesh root can sort, scatter and gather\n");
+
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
 
   if (psize > 1) {
