@@ -48,6 +48,7 @@ configure_file(fracture_2d_example.steps.in fracture_2d_example.steps.in COPYONL
 
 # 3d fracture example
 add_simulation(fracture_3d_example fracture_3d_example.cc)
+add_simulation(fracture_3d_custom_example fracture_3d_custom_example.cc)
 configure_file(fracture_3d_example.in fracture_3d_example.in COPYONLY)
 configure_file(fracture_3d_example.sh fracture_3d_example.sh COPYONLY)
 configure_file(fracture_3d_example_plot.py fracture_3d_example_plot.py COPYONLY)
