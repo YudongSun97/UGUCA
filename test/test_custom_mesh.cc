@@ -135,10 +135,8 @@ int main() {
 
   int max_nb_nodes_pp = -1;
 
-  int root = 0;
-  if (psize>1)
-    root = 1;
-  
+  int root = 0; // only the mesh root can gather, sort and scatter
+
   if (psize==1) {
     max_nb_nodes_pp = 12;
     x_coord_tmp = {2.0,  // 9

@@ -70,12 +70,14 @@ void CustomMesh::init(std::vector<double> & x_coords,
 		      std::vector<double> & z_coords) {
     
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
+  int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
   this->initCustomCoords(x_coords, z_coords);
 
-  // all procs could gather and scatter as root
-  this->double_buffer.resize(this->max_nodes_pp*psize);
-  
+  // buffer for gathering/scattering and sorting: only used by the root
+  if (prank == this->root)
+    this->double_buffer.resize(this->max_nodes_pp * psize);
+
   this->initSortCustomNodesMap();
 }
 
@@ -191,13 +193,13 @@ void CustomMesh::initSortCustomNodesMap() {
 
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
- 
-  // allocate sort nodes now that you know needed size
-  this->sort_custom_nodes_map.resize(this->getNbGlobalNodes());
-  std::fill(this->sort_custom_nodes_map.begin(), this->sort_custom_nodes_map.end(), 0);
 
-  TwoDVector coords_global_tmp(this->dim,this->getNbLocalNodesAlloc());
-  
+  // the sorting map and the gathered coords: only the root sorts the nodes
+  if (prank == this->root)
+    this->sort_custom_nodes_map.resize(this->getNbGlobalNodes(), 0);
+
+  TwoDVector coords_global_tmp(this->dim, prank == this->root ? this->getNbLocalNodesAlloc() : 0);
+
   // gather all local mesh to root
   for (int d=0; d<this->dim; ++d) {
     StaticCommunicatorMPI::getInstance()->gather(coords_global_tmp.data(d).data(),
@@ -228,10 +230,6 @@ void CustomMesh::initSortCustomNodesMap() {
     // verify coords
     this->checkCustomCoords(coords_global_tmp);
   }
-  
-  StaticCommunicatorMPI::getInstance()->broadcast(this->sort_custom_nodes_map.data(),
-						  this->getNbGlobalNodes(),
-						  this->root);
 }
 
 /* -------------------------------------------------------------------------- */
