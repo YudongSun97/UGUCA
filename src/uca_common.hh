@@ -36,24 +36,30 @@
 #include "uca_config.hh"
 
 #define __BEGIN_UGUCA__ namespace uguca {
-#define __END_UGUCA__  }
+#define __END_UGUCA__ }
 
 namespace uguca {
 
-  enum class Krnl { H00, H01, H11, H22 };
+enum class Krnl { H00,
+                  H01,
+                  H11,
+                  H22 };
 
-  enum SolverMethod {
-    _static = 0,
-    _quasi_dynamic = 1,
-    _dynamic = 2,
-    _adaptive = 3
-  };
+enum SolverMethod {
+  _static = 0,
+  _quasi_dynamic = 1,
+  _dynamic = 2,
+  _adaptive = 3
+};
 
-  enum SpatialDirection { _x = 0, _y = 1, _z = 2, _spatial_dir_count = 3 };
-  using SpatialDirectionSet = std::set<int>;
+enum SpatialDirection { _x = 0,
+                        _y = 1,
+                        _z = 2,
+                        _spatial_dir_count = 3 };
+using SpatialDirectionSet = std::set<int>;
 
-  typedef std::vector<std::complex<double>> VecComplex;
+typedef std::vector<std::complex<double>> VecComplex;
 
-} // namespace
+} // namespace uguca
 
 #endif /* __UCA_COMMON_H__ */

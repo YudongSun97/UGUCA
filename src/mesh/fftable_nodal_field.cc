@@ -41,9 +41,9 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 FFTableNodalField::FFTableNodalField(FFTableMesh & mesh,
-				     SpatialDirectionSet components,
-				     const std::string & name) :
-  NodalField(mesh,components,name) {
+                                     SpatialDirectionSet components,
+                                     const std::string & name) :
+    NodalField(mesh, components, name) {
   this->resize();
 }
 
@@ -59,19 +59,19 @@ void FFTableNodalField::resize() {
     }
     this->fd_start.push_back(new_start);
   }
-  
+
 #ifdef UCA_VERBOSE
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   std::cout << "FFTableNF init fd (prank="
-	    << prank << "): " << this->name
-	    << " : " << this->fd_start.back() << std::endl;
+            << prank << "): " << this->name
+            << " : " << this->fd_start.back() << std::endl;
 #endif // UCA_VERBOSE
 
   // allocate space in storage and fill with zeros
   //this->fd_storage.resize(this->fd_start.back()),{0,0}); // does not work because vector of array
   std::vector<fftw_complex> tmp(this->fd_start.back());
   //std::fill(tmp.begin(), tmp.end(), fftw_complex{0.0, 0.0});
-  for (auto& element : tmp) {
+  for (auto & element : tmp) {
     element[0] = 0.0;
     element[1] = 0.0;
   }
@@ -82,18 +82,15 @@ void FFTableNodalField::resize() {
 
 /* -------------------------------------------------------------------------- */
 void FFTableNodalField::forwardFFT() {
-  
+
   if ((typeid(*(this->mesh)) == typeid(SimpleMesh)) ||
       (typeid(*(this->mesh)) == typeid(DistributedFFTableMesh))) {
     ((DistributedFFTableMesh *)this->mesh)->forwardFFT(*this);
-  }
-  else if (typeid(*(this->mesh)) == typeid(FFTableMesh)) {
+  } else if (typeid(*(this->mesh)) == typeid(FFTableMesh)) {
     ((FFTableMesh *)this->mesh)->forwardFFT(*this);
-  }
-  else if (typeid(*(this->mesh)) == typeid(CustomMesh)) {
+  } else if (typeid(*(this->mesh)) == typeid(CustomMesh)) {
     ((CustomMesh *)this->mesh)->forwardFFT(*this);
-  }
-  else {
+  } else {
     throw std::runtime_error("Do not know mesh type\n");
   }
 }
@@ -103,14 +100,11 @@ void FFTableNodalField::backwardFFT() {
   if ((typeid(*(this->mesh)) == typeid(SimpleMesh)) ||
       (typeid(*(this->mesh)) == typeid(DistributedFFTableMesh))) {
     ((DistributedFFTableMesh *)this->mesh)->backwardFFT(*this);
-  }
-  else if (typeid(*(this->mesh)) == typeid(FFTableMesh)) {
+  } else if (typeid(*(this->mesh)) == typeid(FFTableMesh)) {
     ((FFTableMesh *)this->mesh)->backwardFFT(*this);
-  }
-  else if (typeid(*(this->mesh)) == typeid(CustomMesh)) {
+  } else if (typeid(*(this->mesh)) == typeid(CustomMesh)) {
     ((CustomMesh *)this->mesh)->backwardFFT(*this);
-  }
-  else {
+  } else {
     throw std::runtime_error("Do not know mesh type\n");
   }
 }

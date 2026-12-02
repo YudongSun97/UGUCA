@@ -48,12 +48,14 @@ __BEGIN_UGUCA__
 
 class RateAndStateLaw : public InterfaceLaw {
 public:
-  enum class EvolutionLaw{AgingLaw, SlipLaw, SlipLawWithStrongRateWeakening};
+  enum class EvolutionLaw { AgingLaw,
+                            SlipLaw,
+                            SlipLawWithStrongRateWeakening };
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
   RateAndStateLaw(
-      BaseMesh &mesh,
+      BaseMesh & mesh,
       double a_default,
       double b_default,
       double Dc_default,
@@ -64,7 +66,7 @@ public:
       bool predictor_corrector = true,
       double plate_velocity = 0.0,
       SpatialDirection slip_direction = _x,
-      const std::string &name = "rslaw");
+      const std::string & name = "rslaw");
   virtual ~RateAndStateLaw();
 
   /* ------------------------------------------------------------------------ */
@@ -72,8 +74,8 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   void computeCohesiveForces(NodalField & cohesion,
-			     bool predicting = false,
-			     unsigned int ts_factor = 1.);
+                             bool predicting = false,
+                             unsigned int ts_factor = 1.);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -81,11 +83,11 @@ public:
 
   // restart
   virtual void registerToRestart(Restart & restart);
-  
+
 protected:
   virtual void computeTheta(NodalField & target,
-			    NodalField & delta_dot,
-          unsigned int ts_factor = 1);
+                            NodalField & delta_dot,
+                            unsigned int ts_factor = 1);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
@@ -94,8 +96,8 @@ public:
   NodalField & getTheta() { return this->theta; };
   NodalField & getA() { return this->a; };
   NodalField & getB() { return this->b; };
-  NodalField & getVw();    // for slip law with strong rate weakening
-  void setFw(double fw);  // for slip law with strong rate weakening
+  NodalField & getVw();  // for slip law with strong rate weakening
+  void setFw(double fw); // for slip law with strong rate weakening
 
   // access to constant contact pressure
   // if this is called once, then it will be used as contact pressure
@@ -106,30 +108,30 @@ public:
     }
     return this->constant_pressure;
   }
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
- protected:
-  NodalField theta;          // state variable
-  NodalField theta_pc;       // state variable for predictor
+protected:
+  NodalField theta;    // state variable
+  NodalField theta_pc; // state variable for predictor
   //NodalField sigma;          // normal stress (compression is positive)
-  NodalField V;              // slip rate
-  NodalField iterations;     // iterations took in Newton-Raphson algorithm
-  NodalField rel_error;      // for Newton-Raphson algorithm debugging
+  NodalField V;          // slip rate
+  NodalField iterations; // iterations took in Newton-Raphson algorithm
+  NodalField rel_error;  // for Newton-Raphson algorithm debugging
   // NodalField * abs_error;          // for Newton-Raphson algorithm debugging
-  double V0;                          // reference slip rate
-  double f0;                          // reference parameter
-  NodalField a;              // friction parameter
-  NodalField b;              // friction parameter
-  NodalField Dc;             // friction parameter
-  bool predictor_corrector;           // indicates whether predictor-corrector is activated
-  EvolutionLaw evolution_law;         // indicates which state evolution law to use
-  double Vguard = 1.0e-20;            // minimum absolute velocity
-  double Vplate;                      // plate velocity
+  double V0;                  // reference slip rate
+  double f0;                  // reference parameter
+  NodalField a;               // friction parameter
+  NodalField b;               // friction parameter
+  NodalField Dc;              // friction parameter
+  bool predictor_corrector;   // indicates whether predictor-corrector is activated
+  EvolutionLaw evolution_law; // indicates which state evolution law to use
+  double Vguard = 1.0e-20;    // minimum absolute velocity
+  double Vplate;              // plate velocity
   SpatialDirection slip_direction;
-  NodalField Vw;             // for slip law with strong rate weakening
-  double fw = -1.0;                   // for slip law with strong rate weakening
+  NodalField Vw;    // for slip law with strong rate weakening
+  double fw = -1.0; // for slip law with strong rate weakening
 
   // mostly for anti-plane case
   NodalField constant_pressure; // normal stress (imposed by user)

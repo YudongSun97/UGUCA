@@ -44,13 +44,13 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 BaseIO::BaseIO() :
-  initiated(false),
-  base_name("uninitialized"),
-  folder_name("uninitialized"),
-  path("."),
-  dump_format(Format::ASCII),
-  separator(' '),
-  file_extension(".out") {
+    initiated(false),
+    base_name("uninitialized"),
+    folder_name("uninitialized"),
+    path("."),
+    dump_format(Format::ASCII),
+    separator(' '),
+    file_extension(".out") {
 }
 
 /* -------------------------------------------------------------------------- */
@@ -59,9 +59,9 @@ BaseIO::~BaseIO() {
 }
 
 /* -------------------------------------------------------------------------- */
-void BaseIO::initIO(const std::string &bname,
-		    const std::string &path,
-		    const Format format) {
+void BaseIO::initIO(const std::string & bname,
+                    const std::string & path,
+                    const Format format) {
 
   this->initiated = true;
 
@@ -70,23 +70,23 @@ void BaseIO::initIO(const std::string &bname,
   this->dump_format = format;
 
   switch (this->dump_format) {
-  case Format::ASCII: {
-    this->separator = ' ';
-    this->file_extension = ".out";
-    break;
-  }
-  case Format::CSV: {
-    this->separator = ',';
-    this->file_extension = ".csv";
-    break;
-  }
-  case Format::Binary: {
-    this->separator = ' ';
-    this->file_extension = ".out";
-    break;
-  }
-  default:
-    throw std::runtime_error("Unsupported output format.");
+    case Format::ASCII: {
+      this->separator = ' ';
+      this->file_extension = ".out";
+      break;
+    }
+    case Format::CSV: {
+      this->separator = ',';
+      this->file_extension = ".csv";
+      break;
+    }
+    case Format::Binary: {
+      this->separator = ' ';
+      this->file_extension = ".out";
+      break;
+    }
+    default:
+      throw std::runtime_error("Unsupported output format.");
   }
 
   // only one proc creates folder
@@ -103,20 +103,20 @@ void BaseIO::initIO(const std::string &bname,
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::registerIO(const std::string & name,
-			NodalField & nodal_field) {
+                        NodalField & nodal_field) {
   if (this->registered_fields.find(name) == this->registered_fields.end())
     this->registered_fields[name] = (&nodal_field);
   else
-    throw std::runtime_error("Field already registered: "+name);
+    throw std::runtime_error("Field already registered: " + name);
 }
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::registerIO(const std::string & name,
-			HistFFTableNodalField & lim_history) {
+                        HistFFTableNodalField & lim_history) {
   if (this->registered_histories.find(name) == this->registered_histories.end())
     this->registered_histories[name] = (&lim_history);
   else
-    throw std::runtime_error("Limited History already registered: "+name);
+    throw std::runtime_error("Limited History already registered: " + name);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -132,11 +132,11 @@ void BaseIO::setBaseName(const std::string & bname) {
 
 /* -------------------------------------------------------------------------- */
 std::fstream * BaseIO::openFile(const std::string & path_to_file,
-				std::fstream::openmode mode) {
+                                std::fstream::openmode mode) {
 
   // open file
   std::fstream * new_file = new std::fstream();
-  
+
   switch (this->dump_format) {
     case Format::ASCII:
     case Format::CSV: {
@@ -160,7 +160,7 @@ void BaseIO::closeFiles(bool release_memory) {
 
   FileMap::iterator it = this->open_files.begin();
   FileMap::iterator end = this->open_files.end();
-  
+
   for (; it != end; ++it) {
     it->second->close();
     if (release_memory) delete it->second;
@@ -170,43 +170,43 @@ void BaseIO::closeFiles(bool release_memory) {
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::dumpField(std::fstream * dump_file,
-		       const NodalField & nodal_field) {
+                       const NodalField & nodal_field) {
   if (!this->initiated) return;
 
   auto cmps = nodal_field.getComponents();
   if (!cmps.empty()) {
     auto cmp0 = *(cmps.begin());
-    
+
     this->write(dump_file,
-		nodal_field.data(cmp0),
-		nodal_field.getNbNodes()*nodal_field.getNbComponents());
+                nodal_field.data(cmp0),
+                nodal_field.getNbNodes() * nodal_field.getNbComponents());
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::dumpHistory(std::fstream * dump_file,
-			 const HistFFTableNodalField & limited_history) {
+                         const HistFFTableNodalField & limited_history) {
   if (!this->initiated) return;
 
   // write nb_history points and index_now
   switch (this->dump_format) {
     case Format::ASCII:
     case Format::CSV: {
-      for (unsigned int i=0; i<limited_history.hist_storage.size(); ++i) {
-	(*dump_file) << limited_history.hist_storage[i].getSize() << this->separator;
-	(*dump_file) << limited_history.hist_storage[i].getNbHistoryPoints() << this->separator;
-	(*dump_file) << limited_history.hist_storage[i].getIndexNow() << std::endl;
+      for (unsigned int i = 0; i < limited_history.hist_storage.size(); ++i) {
+        (*dump_file) << limited_history.hist_storage[i].getSize() << this->separator;
+        (*dump_file) << limited_history.hist_storage[i].getNbHistoryPoints() << this->separator;
+        (*dump_file) << limited_history.hist_storage[i].getIndexNow() << std::endl;
       }
       break;
     }
     case Format::Binary: {
-      for (unsigned int i=0; i<limited_history.hist_storage.size(); ++i) {
-	float temp = (float)(limited_history.hist_storage[i].getSize());
-	(*dump_file).write((char *)&temp, sizeof(float));
-	temp = (float)(limited_history.hist_storage[i].getNbHistoryPoints());
-	(*dump_file).write((char *)&temp, sizeof(float));
-	temp = (float)(limited_history.hist_storage[i].getIndexNow());
-	(*dump_file).write((char *)&temp, sizeof(float));
+      for (unsigned int i = 0; i < limited_history.hist_storage.size(); ++i) {
+        float temp = (float)(limited_history.hist_storage[i].getSize());
+        (*dump_file).write((char *)&temp, sizeof(float));
+        temp = (float)(limited_history.hist_storage[i].getNbHistoryPoints());
+        (*dump_file).write((char *)&temp, sizeof(float));
+        temp = (float)(limited_history.hist_storage[i].getIndexNow());
+        (*dump_file).write((char *)&temp, sizeof(float));
       }
       break;
     }
@@ -214,7 +214,7 @@ void BaseIO::dumpHistory(std::fstream * dump_file,
       throw std::runtime_error("Unsupported output format.");
   }
 
-  for (unsigned int i=0; i<limited_history.hist_storage.size(); ++i) {
+  for (unsigned int i = 0; i < limited_history.hist_storage.size(); ++i) {
     int size = limited_history.hist_storage[i].getSize();
     const double * lh_real_data = limited_history.hist_storage[i].real();
     this->write(dump_file, lh_real_data, size);
@@ -225,8 +225,8 @@ void BaseIO::dumpHistory(std::fstream * dump_file,
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::write(std::fstream * dump_file,
-		   const double * data, int size) {
-  
+                   const double * data, int size) {
+
   switch (this->dump_format) {
     case Format::ASCII:
     case Format::CSV: {
@@ -253,7 +253,7 @@ void BaseIO::write(std::fstream * dump_file,
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::loadField(std::fstream * load_file,
-		       NodalField & nodal_field) {
+                       NodalField & nodal_field) {
   if (!this->initiated) return;
 
   auto cmps = nodal_field.getComponents();
@@ -261,14 +261,14 @@ void BaseIO::loadField(std::fstream * load_file,
     auto cmp0 = *(cmps.begin());
 
     this->read(load_file,
-	       nodal_field.data(cmp0),
-	       nodal_field.getNbNodes()*nodal_field.getNbComponents());
+               nodal_field.data(cmp0),
+               nodal_field.getNbNodes() * nodal_field.getNbComponents());
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::loadHistory(std::fstream * load_file,
-			 HistFFTableNodalField & limited_history) {
+                         HistFFTableNodalField & limited_history) {
   if (!this->initiated) return;
 
   // read nb_history points and index_now
@@ -276,30 +276,30 @@ void BaseIO::loadHistory(std::fstream * load_file,
     case Format::ASCII:
     case Format::CSV: {
       std::string line;
-      for (unsigned int i=0; i<limited_history.hist_storage.size(); ++i) {
-	std::getline(*load_file,line);
-	std::stringstream ss(line);
-	double temp;
-	ss >> temp;
-	if (temp != limited_history.hist_storage[i].getSize()) 
-	  throw std::runtime_error("reloaded Limited History is of incorrect size");
-	ss >> temp;
-	limited_history.hist_storage[i].nb_history_points = (int)temp;
-	ss >> temp;
-	limited_history.hist_storage[i].index_now = (int)temp;
+      for (unsigned int i = 0; i < limited_history.hist_storage.size(); ++i) {
+        std::getline(*load_file, line);
+        std::stringstream ss(line);
+        double temp;
+        ss >> temp;
+        if (temp != limited_history.hist_storage[i].getSize())
+          throw std::runtime_error("reloaded Limited History is of incorrect size");
+        ss >> temp;
+        limited_history.hist_storage[i].nb_history_points = (int)temp;
+        ss >> temp;
+        limited_history.hist_storage[i].index_now = (int)temp;
       }
       break;
     }
     case Format::Binary: {
-      for (unsigned int i=0; i<limited_history.hist_storage.size(); ++i) {
-	float temp;
-	(*load_file).read((char *)&temp, sizeof(float));
-	if (temp != limited_history.hist_storage[i].getSize()) 
-	  throw std::runtime_error("reloaded Limited History is of incorrect size");
-	(*load_file).read((char *)&temp, sizeof(float));
-	limited_history.hist_storage[i].nb_history_points = (int)temp;
-	(*load_file).read((char *)&temp, sizeof(float));
-	limited_history.hist_storage[i].index_now = (int)temp;
+      for (unsigned int i = 0; i < limited_history.hist_storage.size(); ++i) {
+        float temp;
+        (*load_file).read((char *)&temp, sizeof(float));
+        if (temp != limited_history.hist_storage[i].getSize())
+          throw std::runtime_error("reloaded Limited History is of incorrect size");
+        (*load_file).read((char *)&temp, sizeof(float));
+        limited_history.hist_storage[i].nb_history_points = (int)temp;
+        (*load_file).read((char *)&temp, sizeof(float));
+        limited_history.hist_storage[i].index_now = (int)temp;
       }
       break;
     }
@@ -307,43 +307,43 @@ void BaseIO::loadHistory(std::fstream * load_file,
       throw std::runtime_error("Unsupported output format.");
   }
 
-  for (unsigned int i=0; i<limited_history.hist_storage.size(); ++i) {
+  for (unsigned int i = 0; i < limited_history.hist_storage.size(); ++i) {
     int size = limited_history.hist_storage[i].getSize();
-    double * lh_real_data = const_cast<double*>(limited_history.hist_storage[i].real());
+    double * lh_real_data = const_cast<double *>(limited_history.hist_storage[i].real());
     this->read(load_file, lh_real_data, size);
-    double * lh_imag_data = const_cast<double*>(limited_history.hist_storage[i].imag());
+    double * lh_imag_data = const_cast<double *>(limited_history.hist_storage[i].imag());
     this->read(load_file, lh_imag_data, size);
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void BaseIO::read(std::fstream * load_file,
-		  double * data,
-		  int size) {
-  
+                  double * data,
+                  int size) {
+
   switch (this->dump_format) {
     case Format::ASCII:
     case Format::CSV: {
       std::string line;
-      std::getline(*load_file,line);
+      std::getline(*load_file, line);
       std::stringstream ss(line);
       // count number of entries
       int count = 0;
       double temp = 0.;
       while (ss >> temp) {
-	count++;
+        count++;
       }
-      if (count != size) 
-	throw std::runtime_error("BaseIO read: wrong number of entries "+std::to_string(count)+"!="+std::to_string(size));
+      if (count != size)
+        throw std::runtime_error("BaseIO read: wrong number of entries " + std::to_string(count) + "!=" + std::to_string(size));
       // get values
       ss = std::stringstream(line); // rewind line
       for (int n = 0; n < size; ++n) {
-	ss >> data[n];
+        ss >> data[n];
       }
       break;
     }
     case Format::Binary: {
-      float temp = 0.;/*
+      float temp = 0.; /*
       std::fstream * to_count = load_file;
       int count = 0;
       while ((*to_count).read((char *)&temp, sizeof(float))) {
@@ -355,8 +355,8 @@ void BaseIO::read(std::fstream * load_file,
 		      */
       // get values
       for (int n = 0; n < size; ++n) {
-	(*load_file).read((char *)&temp, sizeof(float));
-	data[n] = (float)(temp);
+        (*load_file).read((char *)&temp, sizeof(float));
+        data[n] = (float)(temp);
       }
       break;
     }
@@ -373,14 +373,14 @@ void BaseIO::dump(unsigned long long, double) {
   FieldMap::iterator f_it = this->registered_fields.begin();
   FieldMap::iterator f_end = this->registered_fields.end();
 
-  for (; f_it!=f_end; ++f_it) {
+  for (; f_it != f_end; ++f_it) {
     this->dumpField(this->open_files[f_it->first], *(f_it->second));
   }
 
   HistoryMap::iterator h_it = this->registered_histories.begin();
   HistoryMap::iterator h_end = this->registered_histories.end();
 
-  for (; h_it!=h_end; ++h_it) {
+  for (; h_it != h_end; ++h_it) {
     this->dumpHistory(this->open_files[h_it->first], *(h_it->second));
   }
 }
@@ -393,14 +393,14 @@ void BaseIO::load(unsigned long long) {
   FieldMap::iterator f_it = this->registered_fields.begin();
   FieldMap::iterator f_end = this->registered_fields.end();
 
-  for (; f_it!=f_end; ++f_it) {
+  for (; f_it != f_end; ++f_it) {
     this->loadField(this->open_files[f_it->first], *(f_it->second));
   }
 
   HistoryMap::iterator h_it = this->registered_histories.begin();
   HistoryMap::iterator h_end = this->registered_histories.end();
 
-  for (; h_it!=h_end; ++h_it) {
+  for (; h_it != h_end; ++h_it) {
     this->loadHistory(this->open_files[h_it->first], *(h_it->second));
   }
 }

@@ -40,32 +40,34 @@ using namespace uguca;
 
 class TestMesh : public DistributedFFTableMesh {
 public:
-  TestMesh(double Lx, int Nx) : DistributedFFTableMesh(Lx,Nx) {}
+  TestMesh(double Lx, int Nx) :
+      DistributedFFTableMesh(Lx, Nx) {}
   TestMesh(double Lx, int Nx,
-	   double Lz, int Nz) : DistributedFFTableMesh(Lx,Nx,Lz,Nz) {}
+           double Lz, int Nz) :
+      DistributedFFTableMesh(Lx, Nx, Lz, Nz) {}
   void sortAndScatterFFTModes(fftw_complex * U, int root_rank) {
-    DistributedFFTableMesh::sortAndScatterFFTModes(U,root_rank);
+    DistributedFFTableMesh::sortAndScatterFFTModes(U, root_rank);
   }
   void gatherAndSortFFTModes(fftw_complex * U, int root_rank) {
-    DistributedFFTableMesh::gatherAndSortFFTModes(U,root_rank);
+    DistributedFFTableMesh::gatherAndSortFFTModes(U, root_rank);
   }
   void printSortMap() {
     std::cout << "global=" << this->getNbGlobalFFT()
-	      << " local_alloc=" << this->getNbLocalFFTAlloc() << std::endl;
-    for (int i=0; i<this->getNbGlobalFFT(); ++i)
+              << " local_alloc=" << this->getNbLocalFFTAlloc() << std::endl;
+    for (int i = 0; i < this->getNbGlobalFFT(); ++i)
       std::cout << this->sort_fft_modes_map[i] << " ";
     std::cout << std::endl;
   }
 };
 
-int main(){
+int main() {
 
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   int root = 0;
-  
-  //sleep(prank);  
-    
+
+  //sleep(prank);
+
   unsigned int nb_nodes_x = 10;
   double length_x = 3;
 
@@ -74,25 +76,25 @@ int main(){
 
   int itest = -1;
   int isol = -1;
-  
-  // construct 2D mesh
-  if (prank==0)
-    printf("==============\n2D mesh\n==============\n");
-  TestMesh mesh2d(length_x,nb_nodes_x);
 
-  if (prank==0)
+  // construct 2D mesh
+  if (prank == 0)
+    printf("==============\n2D mesh\n==============\n");
+  TestMesh mesh2d(length_x, nb_nodes_x);
+
+  if (prank == 0)
     std::cout << "test 2d fft data" << std::endl;
 
   itest = mesh2d.getNbGlobalFFT(0);
-  isol  = nb_nodes_x / 2 + 1;
+  isol = nb_nodes_x / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft x failed" << std::endl;
     return 1; // failure
   }
-  
+
   itest = mesh2d.getNbGlobalFFT(2);
-  isol  = 1;
+  isol = 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft z failed" << std::endl;
@@ -100,7 +102,7 @@ int main(){
   }
 
   itest = mesh2d.getNbGlobalFFT();
-  isol  = nb_nodes_x / 2 + 1;
+  isol = nb_nodes_x / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft failed" << std::endl;
@@ -108,11 +110,11 @@ int main(){
   }
 
   itest = mesh2d.getNbLocalFFT();
-  if (psize==1)
+  if (psize == 1)
     isol = nb_nodes_x / 2 + 1;
-  else if (prank==0)
+  else if (prank == 0)
     isol = 2;
-  else if (prank==1)
+  else if (prank == 1)
     isol = 4;
   else
     throw;
@@ -123,30 +125,30 @@ int main(){
   }
 
   itest = mesh2d.getNbLocalFFTAlloc();
-  if (psize==1)
+  if (psize == 1)
     isol = nb_nodes_x / 2 + 1;
   else
     isol = 4;
-  if ((prank==0) && (itest != psize*isol)) {
+  if ((prank == 0) && (itest != psize * isol)) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb local alloc fft failed (prank==0)" << std::endl;
     return 1; // failure
   }
-  if ((prank>0) && (itest != isol)) {
+  if ((prank > 0) && (itest != isol)) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb local alloc fft failed (prank>0)" << std::endl;
     return 1; // failure
   }
-  
-  if (prank==0)
+
+  if (prank == 0)
     std::cout << "2d fft data success!" << std::endl;
 
 
   FFTableNodalField fnfc(mesh2d);
-  if (prank==0) {
-    for (int i=0; i<mesh2d.getNbGlobalFFT(); ++i) {
+  if (prank == 0) {
+    for (int i = 0; i < mesh2d.getNbGlobalFFT(); ++i) {
       fnfc.fd(i)[0] = i;
-      fnfc.fd(i)[1] = 100+i;
+      fnfc.fd(i)[1] = 100 + i;
     }
   }
   fftw_complex * p_fnfc = fnfc.fd_data();
@@ -155,64 +157,64 @@ int main(){
   if (prank==0)
     mesh2d.printSortMap();
   */
-  
+
   if (false) {
     std::cout << "start" << std::endl;
-    for (int i=0; i<mesh2d.getNbGlobalFFT(); ++i) {
+    for (int i = 0; i < mesh2d.getNbGlobalFFT(); ++i) {
       std::cout << prank << ": " << p_fnfc[i][0] << "," << p_fnfc[i][1] << std::endl;
     }
     std::cout << "-----------" << std::flush << std::endl;
   }
-  
-  mesh2d.sortAndScatterFFTModes(fnfc.fd_data(),root);
+
+  mesh2d.sortAndScatterFFTModes(fnfc.fd_data(), root);
 
   if (false) {
     std::cout << "sorted and scattered" << std::endl;
-    for (int i=0; i<mesh2d.getNbLocalFFT(); ++i) {
+    for (int i = 0; i < mesh2d.getNbLocalFFT(); ++i) {
       std::cout << prank << ": " << p_fnfc[i][0] << "," << p_fnfc[i][1] << std::endl;
     }
     std::cout << "-----------" << std::flush << std::endl;
   }
-  
-  mesh2d.gatherAndSortFFTModes(fnfc.fd_data(),root);
+
+  mesh2d.gatherAndSortFFTModes(fnfc.fd_data(), root);
 
   if (false) {
     std::cout << "gathered and sorted" << std::endl;
-    for (int i=0; i<mesh2d.getNbGlobalFFT(); ++i) {
+    for (int i = 0; i < mesh2d.getNbGlobalFFT(); ++i) {
       std::cout << prank << ": " << p_fnfc[i][0] << "," << p_fnfc[i][1] << std::endl;
     }
     std::cout << "-----------" << std::endl;
   }
-  
-  if (prank==0) {
-    for (int i=0; i<mesh2d.getNbGlobalFFT(); ++i) {
-      if ((fnfc.fd(i)[0] != i) || (fnfc.fd(i)[1] != 100+i)) {
-	std::cerr << "sort scatter gather sort failed" << std::endl;
-	return 1; // failure
+
+  if (prank == 0) {
+    for (int i = 0; i < mesh2d.getNbGlobalFFT(); ++i) {
+      if ((fnfc.fd(i)[0] != i) || (fnfc.fd(i)[1] != 100 + i)) {
+        std::cerr << "sort scatter gather sort failed" << std::endl;
+        return 1; // failure
       }
     }
   }
 
 
   // construct 3D mesh
-  if (prank==0)
+  if (prank == 0)
     printf("==============\n3D mesh\n==============\n");
-  TestMesh mesh3d(length_x,nb_nodes_x,
-		  length_z,nb_nodes_z);
-    
-  if (prank==0)
+  TestMesh mesh3d(length_x, nb_nodes_x,
+                  length_z, nb_nodes_z);
+
+  if (prank == 0)
     std::cout << "test 3d fft data" << std::endl;
 
   itest = mesh3d.getNbGlobalFFT(0);
-  isol  = nb_nodes_x;
+  isol = nb_nodes_x;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft x failed" << std::endl;
     return 1; // failure
   }
-  
+
   itest = mesh3d.getNbGlobalFFT(2);
-  isol  = nb_nodes_z / 2 + 1;
+  isol = nb_nodes_z / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft z failed" << std::endl;
@@ -220,7 +222,7 @@ int main(){
   }
 
   itest = mesh3d.getNbGlobalFFT();
-  isol  = nb_nodes_x * (nb_nodes_z / 2 + 1);
+  isol = nb_nodes_x * (nb_nodes_z / 2 + 1);
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft failed" << std::endl;
@@ -228,11 +230,11 @@ int main(){
   }
 
   itest = mesh3d.getNbLocalFFT();
-  if (psize==1)
+  if (psize == 1)
     isol = nb_nodes_x * (nb_nodes_z / 2 + 1);
-  else if (prank==0)
+  else if (prank == 0)
     isol = 15;
-  else if (prank==1)
+  else if (prank == 1)
     isol = 15;
   else
     throw;
@@ -243,11 +245,11 @@ int main(){
   }
 
   itest = mesh3d.getNbLocalFFTAlloc();
-  if (psize==1)
+  if (psize == 1)
     isol = nb_nodes_x * (nb_nodes_z / 2 + 1);
-  else if (prank==0)
+  else if (prank == 0)
     isol = 30;
-  else if (prank==1)
+  else if (prank == 1)
     isol = 15;
   if (itest != isol) {
     std::cerr << isol << " " << itest << "(prank==" << prank << ")" << std::endl;
@@ -255,10 +257,10 @@ int main(){
     return 1; // failure
   }
 
-  if (prank==0)
+  if (prank == 0)
     std::cout << "3d fft data success!" << std::endl;
-    
-  if (prank==0)
+
+  if (prank == 0)
     std::cout << "all checks passed -> overall success" << std::endl;
 
   StaticCommunicatorMPI::getInstance()->finalize();

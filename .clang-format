@@ -1,0 +1,34 @@
+# C++ formatting rules for uguca (https://clang.llvm.org/docs/ClangFormat.html)
+BasedOnStyle: LLVM
+
+# Indentation
+IndentWidth: 2
+UseTab: Never
+IndentCaseLabels: true             # "case" indented inside "switch"
+
+# Braces and line breaking
+BreakBeforeBraces: Attach          # "if (x) {" on the same line
+ColumnLimit: 0                     # never re-wrap long lines
+BreakTemplateDeclarations: Leave   # keep "template <typename T> void f();" as written
+PackConstructorInitializers: Never # one initializer per line, after the colon
+BreakConstructorInitializers: AfterColon
+
+# Short constructs can stay on one line
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+
+# Pointers and references: "double * p", "NodalField & field"
+PointerAlignment: Middle
+ReferenceAlignment: Middle
+
+# Leave the existing layout alone where possible
+MaxEmptyLinesToKeep: 2
+KeepEmptyLines:
+  AtEndOfFile: true
+  AtStartOfBlock: true
+  AtStartOfFile: true
+EmptyLineBeforeAccessModifier: Leave
+EmptyLineAfterAccessModifier: Leave
+SortIncludes: Never                # don't reorder #includes
+ReflowComments: false              # don't re-wrap comments

@@ -48,8 +48,9 @@ class InterfaceLaw {
   /* ------------------------------------------------------------------------ */
 public:
 
-  InterfaceLaw(BaseMesh & mesh, const std::string & name = "law")
-    : name(name), mesh(mesh) {};
+  InterfaceLaw(BaseMesh & mesh, const std::string & name = "law") :
+      name(name),
+      mesh(mesh) {};
   virtual ~InterfaceLaw() {};
 
   /* ------------------------------------------------------------------------ */
@@ -58,7 +59,7 @@ public:
 public:
   virtual void computeCohesiveForces(NodalField & cohesion,
                                      bool predicting = false,
-				     unsigned int ts_factor = 1.) = 0;
+                                     unsigned int ts_factor = 1.) = 0;
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -70,13 +71,13 @@ public:
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
- virtual void setInterface(Interface *interface) {
-   this->interface = interface;
- };
+  virtual void setInterface(Interface * interface) {
+    this->interface = interface;
+  };
 
- /* ------------------------------------------------------------------------ */
- /* Class Members                                                            */
- /* ------------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------------ */
+  /* Class Members                                                            */
+  /* ------------------------------------------------------------------------ */
 protected:
   std::string name;
   BaseMesh & mesh;

@@ -45,14 +45,15 @@ class NodalField {
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  NodalField(const std::string & name = "unnamed") : name(name),
-						     initialized(false),
-						     mesh(NULL) {}
+  NodalField(const std::string & name = "unnamed") :
+      name(name),
+      initialized(false),
+      mesh(NULL) {}
 
   NodalField(BaseMesh & mesh,
-	     SpatialDirectionSet components = {_x},
-	     const std::string & name = "unnamed");
-  
+             SpatialDirectionSet components = {_x},
+             const std::string & name = "unnamed");
+
   virtual ~NodalField() {}
 
 private:
@@ -68,8 +69,8 @@ public:
 
   // changes size to same as other with possibly different components
   void resizeTo(const NodalField & other,
-		SpatialDirectionSet components = {});
-  
+                SpatialDirectionSet components = {});
+
   // set all entries to zero
   void zeros();
 
@@ -78,7 +79,7 @@ public:
 
   // compute element-wise norm of field
   void computeNorm(NodalField & norm,
-		   int ignore_dir = -1) const;
+                   int ignore_dir = -1) const;
 
   // multiply component of field element-wise with scalar
   void multiplyByScalarField(const NodalField & scalar, int d);
@@ -87,7 +88,7 @@ public:
 
   // copy data
   void copyDataFrom(const NodalField & other);
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -97,10 +98,10 @@ public:
 
   // check if initialzied
   bool isInitialized() const { return this->initialized; }
-  
+
   // set name of nodal field
   void setName(const std::string & name) { this->name = name; }
-  
+
   // get number of nodes
   int getNbNodes() const { return this->mesh->getNbLocalNodes(); }
 
@@ -109,11 +110,11 @@ public:
 
   // get the components, i.e. a set of integers
   SpatialDirectionSet getComponents() const { return this->components; }
-  
+
   // access the value of node n (reading and writing)
-  inline double & operator()(int n, int d=0);
-  inline const double & operator()(int n, int d=0) const;
-  
+  inline double & operator()(int n, int d = 0);
+  inline const double & operator()(int n, int d = 0) const;
+
   // access to storage
   inline double * data(int d = 0);
   inline const double * data(int d = 0) const;
@@ -124,10 +125,10 @@ public:
 protected:
   // name
   std::string name;
-  
+
   // initialized
   bool initialized;
-  
+
   // associated mesh
   BaseMesh * mesh;
 
@@ -136,7 +137,7 @@ protected:
 
   // start indices for each component
   std::vector<int> start;
-  
+
   // storage: x1,x2,...,xn,y1,y2,...,yn,z1,z2,...,zn
   std::vector<double> storage;
 };
@@ -146,26 +147,26 @@ protected:
 /* inline functions                                                           */
 /* -------------------------------------------------------------------------- */
 inline double & NodalField::operator()(int n, int d) {
-  if (!this->components.count(d)) 
-    throw std::runtime_error("NodalField "+this->name+" has no component "+std::to_string(d)+"\n");
-  return this->storage[this->start[d]+n];
+  if (!this->components.count(d))
+    throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
+  return this->storage[this->start[d] + n];
 }
 
 inline const double & NodalField::operator()(int n, int d) const {
-  if (!this->components.count(d)) 
-    throw std::runtime_error("NodalField "+this->name+" has no component "+std::to_string(d)+"\n");
-  return this->storage[this->start[d]+n];
+  if (!this->components.count(d))
+    throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
+  return this->storage[this->start[d] + n];
 }
 
 inline double * NodalField::data(int d) {
   if (!this->components.count(d))
-    throw std::runtime_error("NodalField "+this->name+" has no component "+std::to_string(d)+"\n");
+    throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   return this->storage.data() + this->start[d];
 }
 
 inline const double * NodalField::data(int d) const {
   if (!this->components.count(d))
-    throw std::runtime_error("NodalField "+this->name+" has no component "+std::to_string(d)+"\n");
+    throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   return this->storage.data() + this->start[d];
 }
 

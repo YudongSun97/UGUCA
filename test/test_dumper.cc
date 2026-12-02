@@ -44,12 +44,14 @@ using namespace uguca;
 
 class TestDumper : public Dumper {
 public:
- TestDumper(SimpleMesh& mesh)
-     : Dumper(mesh), field1(mesh), field2(mesh) {}
- virtual void registerDumpField(const std::string& field_name) {
-   (void)field_name;  // unused parameter
-   this->registerIO("field1", this->field1);
-   this->registerIO("field2", this->field2);
+  TestDumper(SimpleMesh & mesh) :
+      Dumper(mesh),
+      field1(mesh),
+      field2(mesh) {}
+  virtual void registerDumpField(const std::string & field_name) {
+    (void)field_name; // unused parameter
+    this->registerIO("field1", this->field1);
+    this->registerIO("field2", this->field2);
   }
   void closeAllFiles() { this->closeFiles(false); }
   NodalField field1;
@@ -58,7 +60,7 @@ public:
 
 void removeFile(std::string path) { remove(path.c_str()); }
 
-void cleanupFiles(std::string bname, std::string path, std::string file_ext){
+void cleanupFiles(std::string bname, std::string path, std::string file_ext) {
   std::string sep = Dumper::directorySeparator();
   removeFile(path + sep + bname + ".coords");
   removeFile(path + sep + bname + ".fields");
@@ -96,7 +98,7 @@ int checkInfo(std::string bname, std::string path, std::string format) {
     return 1;
   }
   if (lines[0] != ("field_description " + bname + ".fields") ||
-      lines[1] != ("time_description " + bname + ".time")||
+      lines[1] != ("time_description " + bname + ".time") ||
       lines[2] != ("coord_description " + bname + ".coords") ||
       lines[3] != ("folder_name " + bname + "-DataFiles") ||
       lines[4] != ("output_format " + format)) {
@@ -107,13 +109,13 @@ int checkInfo(std::string bname, std::string path, std::string format) {
   return 0; // success
 }
 
-int checkCoords(SimpleMesh& mesh, std::string bname, std::string path,
+int checkCoords(SimpleMesh & mesh, std::string bname, std::string path,
                 Dumper::Format format) {
   std::ifstream file(path + Dumper::directorySeparator() + bname + ".coords");
   std::vector<std::vector<double>> coords;
   if (!file.is_open()) {
     std::cout << "cannot open *.coord dump file" << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   std::string line;
   while (std::getline(file, line)) {
@@ -136,21 +138,21 @@ int checkCoords(SimpleMesh& mesh, std::string bname, std::string path,
       coords.push_back(row);
     } else {
       std::cout << "wrong dimensions in *.coord" << std::endl;
-      return 1;  // failure
+      return 1; // failure
     }
   }
   file.close();
   if (coords.size() != (size_t)mesh.getNbLocalNodes()) {
     std::cout << "wrong # of nodes in *.coord" << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   const TwoDVector & coords_ref = mesh.getLocalCoords();
   double tol = 1e-5;
   for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
     for (unsigned j = 0; j < 3; ++j) {
-      if (std::abs(coords[i][j] - coords_ref(i,j)) > tol) {
+      if (std::abs(coords[i][j] - coords_ref(i, j)) > tol) {
         std::cout << "discrepancy found in *.coord" << std::endl;
-        return 1;  // failure
+        return 1; // failure
       }
     }
   }
@@ -163,7 +165,7 @@ int checkTimes(std::string bname, std::string path, Dumper::Format format) {
   std::vector<std::vector<double>> times;
   if (!file.is_open()) {
     std::cout << "cannot open *.time dump file" << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   std::string line;
   while (std::getline(file, line)) {
@@ -186,22 +188,22 @@ int checkTimes(std::string bname, std::string path, Dumper::Format format) {
       times.push_back(row);
     } else {
       std::cout << "wrong dimensions in *.time" << std::endl;
-      return 1;  // failure
+      return 1; // failure
     }
   }
   file.close();
   if (times.size() != 2) {
     std::cout << "wrong # of steps in *.time" << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   double tol = 1e-10;
   if (times[0][0] != 0 || std::abs(times[0][1] - 0.0) > tol ||
       times[1][0] != 1 || std::abs(times[1][1] - 0.1) > tol) {
     std::cout << "discrepancy found in *.time" << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   std::cout << "*.time correct" << std::endl;
-  return 0;  // success
+  return 0; // success
 }
 
 int checkFields(std::string bname, std::string path,
@@ -223,11 +225,11 @@ int checkFields(std::string bname, std::string path,
     return 1;
   }
   std::cout << "*.fields correct" << std::endl;
-  return 0;  // success
+  return 0; // success
 }
 
-int checkField(SimpleMesh& mesh, std::string bname, std::string path,
-               NodalField& field, std::string name, Dumper::Format format,
+int checkField(SimpleMesh & mesh, std::string bname, std::string path,
+               NodalField & field, std::string name, Dumper::Format format,
                std::string file_ext) {
   std::string sep = Dumper::directorySeparator();
   std::string file_name = name + file_ext;
@@ -240,7 +242,7 @@ int checkField(SimpleMesh& mesh, std::string bname, std::string path,
       std::vector<std::vector<double>> data;
       if (!file.is_open()) {
         std::cout << "cannot open " << file_name << " dump file" << std::endl;
-        return 1;  // failure
+        return 1; // failure
       }
       std::string line;
       while (std::getline(file, line)) {
@@ -256,7 +258,7 @@ int checkField(SimpleMesh& mesh, std::string bname, std::string path,
             iss >> c;
             if (c != ',') {
               std::cout << "wrong separator in *.coord" << std::endl;
-              return 1;  // failure
+              return 1; // failure
             }
           }
         }
@@ -265,7 +267,7 @@ int checkField(SimpleMesh& mesh, std::string bname, std::string path,
         } else {
           std::cout << "wrong dimensions in \"" << file_name << "\" dump file"
                     << std::endl;
-          return 1;  // failure
+          return 1; // failure
         }
       }
       file.close();
@@ -273,13 +275,13 @@ int checkField(SimpleMesh& mesh, std::string bname, std::string path,
       // inspect data
       if (data.size() != 2) {
         std::cout << "wrong # of steps in " << file_name << std::endl;
-        return 1;  // failure
+        return 1; // failure
       }
       for (size_t i = 0; i < (size_t)mesh.getNbLocalNodes(); ++i) {
         if (data[0][i] != 0) {
           std::cout << "discrepancy found in " << file_name << " at step 0"
                     << std::endl;
-          return 1;  // failure
+          return 1; // failure
         }
       }
       double tol = 1.0e-6;
@@ -287,7 +289,7 @@ int checkField(SimpleMesh& mesh, std::string bname, std::string path,
         if (std::abs(data[1][i] - field((int)i)) > tol) {
           std::cout << "discrepancy found in " << file_name << " at step 1"
                     << std::endl;
-          return 1;  // failure
+          return 1; // failure
         }
       }
       break;
@@ -297,50 +299,50 @@ int checkField(SimpleMesh& mesh, std::string bname, std::string path,
       std::ifstream file(file_path, std::ios::in | std::ios::binary);
       if (!file.is_open()) {
         std::cout << "cannot open " << file_name << " dump file" << std::endl;
-        return 1;  // failure
+        return 1; // failure
       }
       file.seekg(0, std::ios::end);
       const size_t num_elements = file.tellg() / sizeof(float);
       file.seekg(0, std::ios::beg);
       std::vector<float> data(num_elements);
-      file.read(reinterpret_cast<char*>(&data[0]), num_elements * sizeof(float));
+      file.read(reinterpret_cast<char *>(&data[0]), num_elements * sizeof(float));
       file.close();
 
       // inspect data
       if (data.size() != 2 * (size_t)mesh.getNbLocalNodes()) {
         std::cout << "wrong # of dumped values in " << file_name << std::endl;
-        return 1;  // failure
+        return 1; // failure
       }
       float tol = 1e-7; // machine epsilon of float = 1.19e-7
       for (size_t i = 0; i < (size_t)mesh.getNbLocalNodes(); ++i) {
         if (data[i] != 0) {
           std::cout << "discrepancy found in " << file_name << " at step 0"
                     << std::endl;
-          return 1;  // failure
+          return 1; // failure
         }
         if (std::abs(data[i + (size_t)mesh.getNbLocalNodes()] - field(i)) > tol) {
           std::cout << "discrepancy found in " << file_name << " at step 1"
                     << std::endl;
-          return 1;  // failure
+          return 1; // failure
         }
       }
       break;
     }
     default:
       std::cout << "unsupported dump format appears in this test" << std::endl;
-      return 1;  // failure
+      return 1; // failure
   }
 
   std::cout << file_name << " correct" << std::endl;
   return 0;
 }
 
-int testDumper(SimpleMesh& mesh, std::string bname, std::string path,
+int testDumper(SimpleMesh & mesh, std::string bname, std::string path,
                Dumper::Format format, std::string format_str,
                std::string file_ext) {
   std::string _bname = bname + "_" + format_str;
   std::cout << "initialize " << format_str << " dumper" << std::endl;
-  TestDumper* dumper = new TestDumper(mesh);
+  TestDumper * dumper = new TestDumper(mesh);
   dumper->initDump(_bname, path, format);
   dumper->registerDumpField("");
 
@@ -376,10 +378,10 @@ int testDumper(SimpleMesh& mesh, std::string bname, std::string path,
   cleanupFiles(_bname, path, file_ext);
 
   std::cout << format_str << " dumper correct -> success" << std::endl;
-  return 0;  // success
+  return 0; // success
 }
 
-int main(){
+int main() {
   std::cout << "start test: test_dumper" << std::endl;
 
   // information about the test grid as reference for checks below
@@ -396,7 +398,7 @@ int main(){
   if (testDumper(mesh, bname + rnd_str, path, Dumper::Format::ASCII, "ascii", ".out") ||
       testDumper(mesh, bname + rnd_str, path, Dumper::Format::CSV, "csv", ".csv") ||
       testDumper(mesh, bname + rnd_str, path, Dumper::Format::Binary, "binary", ".out"))
-    return 1;  // failure
+    return 1; // failure
 
   std::cout << "all checks passed -> overall success" << std::endl;
   return 0; // success

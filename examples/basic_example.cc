@@ -53,47 +53,47 @@ int main() {
   LinearShearCohesiveLaw law(mesh, 10., 1e6);
 
   // weak interface - args: mesh, material, interface law
-  UnimatShearInterface interface(mesh, {_x,_y}, top_mat, law);
+  UnimatShearInterface interface(mesh, {_x, _y}, top_mat, law);
 
   // external loading
-  interface.getLoad().setAllValuesTo(-5e6,1);
+  interface.getLoad().setAllValuesTo(-5e6, 1);
 
   // heterogeneity for nucleation
   const TwoDVector & coords = mesh.getLocalCoords();
   NodalField & load = interface.getLoad();
-  double Xnuc = length/2.;
-  for (int i=0;i<mesh.getNbLocalNodes(); ++i)
-    load(i,0) = 1.1e6 - 0.7e6*std::tanh(80*std::abs(coords(i,0) - Xnuc) - 2.);
+  double Xnuc = length / 2.;
+  for (int i = 0; i < mesh.getNbLocalNodes(); ++i)
+    load(i, 0) = 1.1e6 - 0.7e6 * std::tanh(80 * std::abs(coords(i, 0) - Xnuc) - 2.);
 
   // time step
   double duration = 5e-4;
   double time_step = 0.3 * interface.getStableTimeStep();
-  int nb_time_steps = duration/time_step;
+  int nb_time_steps = duration / time_step;
   interface.setTimeStep(time_step);
 
   // initialization
   interface.init();
-  
+
   // dumping
-  interface.initDump("basic_example","."); // args: name, path
+  interface.initDump("basic_example", "."); // args: name, path
   interface.registerDumpField("cohesion");
-  interface.dump(0,0); // args: time-step, time
-  unsigned int dump_int = std::max(1, nb_time_steps/300);
+  interface.dump(0, 0); // args: time-step, time
+  unsigned int dump_int = std::max(1, nb_time_steps / 300);
 
   // restart
   Restart restart("basic_example", "."); // args: name, path
   interface.registerToRestart(restart);
-  
+
   // time stepping
-  for (int s=1; s<=nb_time_steps; ++s) {
+  for (int s = 1; s <= nb_time_steps; ++s) {
     interface.advanceTimeStep();
     if (s % dump_int == 0)
-      interface.dump(s,s*time_step); // args: time-step, time
+      interface.dump(s, s * time_step); // args: time-step, time
   }
 
   // write restart files
   restart.dump(nb_time_steps); // args: step
-  
+
   StaticCommunicatorMPI::getInstance()->finalize();
   return 0;
 }

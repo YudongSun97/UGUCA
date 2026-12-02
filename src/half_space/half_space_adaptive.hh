@@ -42,8 +42,8 @@ class HalfSpaceAdaptive : public HalfSpaceQuasiDynamic {
   /* ------------------------------------------------------------------------ */
 public:
   HalfSpaceAdaptive(Material & material, FFTableMesh & mesh, int side_factor,
-			SpatialDirectionSet components,
-			const std::string & name = "half_space");
+                    SpatialDirectionSet components,
+                    const std::string & name = "half_space");
 
   virtual ~HalfSpaceAdaptive();
 
@@ -56,15 +56,15 @@ public:
 
   // restart
   virtual void registerToRestart(Restart & restart);
-  
+
   // set to steady state
   virtual void setSteadyState(bool predicting = false);
 
 protected:
   virtual void computeStressFourierCoeff(bool predicting = false,
-					 bool correcting = false,
-					 SolverMethod sm = _quasi_dynamic,
-					 unsigned int ts_factor = 1);
+                                         bool correcting = false,
+                                         SolverMethod sm = _quasi_dynamic,
+                                         unsigned int ts_factor = 1);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */

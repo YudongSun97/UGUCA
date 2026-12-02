@@ -8,8 +8,7 @@ import os
 
 def getData():
     url = 'https://strike.scec.org/cvws/cgi-bin/cvws.cgi'
-    stations = ['faultst000dp030', 'faultst000dp075',
-                'faultst090dp075', 'faultst120dp030', 'cplot']
+    stations = ['faultst000dp030', 'faultst000dp075', 'faultst090dp075', 'faultst120dp030', 'cplot']
     with requests.Session() as session:
         res = session.get(url, verify=False)
         soup = BeautifulSoup(res.content, "html.parser")
@@ -17,24 +16,24 @@ def getData():
         res = session.post(url, data={'o': '1005', 'G1045tpv101': ' Select '})
         # print(res.content)
         soup = BeautifulSoup(res.content, "html.parser")
-        groups = soup.find_all(
-            'input', {'type': 'submit', 'value': ' Select '})
+        groups = soup.find_all('input', {'type': 'submit', 'value': ' Select '})
         for group in groups:
             author = group.get('name')[5::]
             print('* ' + author)
             res = session.post(
-                url, data={'m': 'tpv101', 'o': '1005', group.get('name'): ' Select '})
+                url, data={'m': 'tpv101', 'o': '1005', group.get('name'): ' Select '}
+            )
             soup = BeautifulSoup(res.content, "html.parser")
-            files = soup.find_all(
-                'input', {'type': 'submit', 'value': 'Raw Data'})
-            mus = soup.find(
-                'input', {'type': 'hidden', 'name': 'mus'}).get('value')
+            files = soup.find_all('input', {'type': 'submit', 'value': 'Raw Data'})
+            mus = soup.find('input', {'type': 'hidden', 'name': 'mus'}).get('value')
             for file in files:
                 file_station = file.get('name')[5::]
                 if file_station in stations:
                     print('\t' + file_station)
                     res = session.post(
-                        url, data={'m': 'tpv101', 'o': '1005', 'mus': mus, file.get('name'): 'Raw Data'})
+                        url,
+                        data={'m': 'tpv101', 'o': '1005', 'mus': mus, file.get('name'): 'Raw Data'},
+                    )
                     soup = BeautifulSoup(res.content, "html.parser")
                     data = soup.find('pre')
                     if not os.path.exists(file_station):

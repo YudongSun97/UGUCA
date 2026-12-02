@@ -41,28 +41,28 @@ int main() {
 
   std::string sname = "toto";
   std::string svalue = "mimi";
-  
+
   std::string dname = "tata";
   double dvalue = 33.3;
 
   std::string bname = "roro";
   bool bvalue = false;
-  
+
   std::cout << "check 'insert' method" << std::endl;
-  is.insert(sname,svalue);
-  is.insert(dname,std::to_string(dvalue));
+  is.insert(sname, svalue);
+  is.insert(dname, std::to_string(dvalue));
   if (bvalue)
-    is.insert(bname,"True");
+    is.insert(bname, "True");
   else
-    is.insert(bname,"False");
+    is.insert(bname, "False");
   std::cout << "'insert' method works -> success" << std::endl;
-    
+
   std::cout << "check 'has' method" << std::endl;
   if (!is.has(dname)) {
     std::cerr << "should have " << dname << " as key" << std::endl;
     return 1; // failure
   }
-  if (is.has(sname+"2")) {
+  if (is.has(sname + "2")) {
     std::cerr << "should not have this key" << std::endl;
     return 1; // failure
   }
@@ -77,11 +77,11 @@ int main() {
     std::cerr << "found: " << s << " but should have: " << svalue << std::endl;
     return 1; // failure
   }
-  
+
   // check get for double
   auto d = is.get<double>(dname);
   std::cout << d << std::endl;
-  if (std::abs((d-dvalue)/dvalue) > 1e-6) {
+  if (std::abs((d - dvalue) / dvalue) > 1e-6) {
     std::cerr << "found: " << d << " but should have: " << dvalue << std::endl;
     return 1; // failure
   }
@@ -93,13 +93,13 @@ int main() {
     std::cerr << "found: " << i << " but should have: " << int(dvalue) << std::endl;
     return 1; // failure
   }
-  
+
   // check get for unsigned int
   auto ui = is.get<unsigned int>(dname);
   std::cout << ui << std::endl;
   if (ui != (unsigned int)(dvalue)) {
     std::cerr << "found: " << ui << " but should have: "
-	      << (unsigned int)(dvalue) << std::endl;
+              << (unsigned int)(dvalue) << std::endl;
     return 1; // failure
   }
 
@@ -108,21 +108,20 @@ int main() {
   std::cout << b << std::endl;
   if (b != bvalue) {
     std::cerr << "found: " << b << " but should have: "
-	      << bvalue << std::endl;
+              << bvalue << std::endl;
     return 1; // failure
   }
-  
+
   // check that get fails for negative value and unsigned int
   std::string name2 = "titi";
   double value2 = -55.2;
-  is.insert(name2,std::to_string(value2));
+  is.insert(name2, std::to_string(value2));
   bool caught_exception = true;
   try {
     auto nui = is.get<unsigned int>(name2);
     std::cout << nui << std::endl;
     caught_exception = false;
-  }
-  catch (std::runtime_error &e) {
+  } catch (std::runtime_error & e) {
     std::cout << "caught exception -> success" << std::endl;
   }
   if (!caught_exception) {
@@ -136,8 +135,7 @@ int main() {
   try {
     is.get<double>(incorrect_key);
     caught_exception = false;
-  }
-  catch (std::invalid_argument &e) {
+  } catch (std::invalid_argument & e) {
     std::cout << "caught exception -> success" << std::endl;
   }
   if (!caught_exception) {
@@ -153,16 +151,16 @@ int main() {
     std::cerr << "found: " << s << " but should have: " << astring << std::endl;
     return 1; // failure
   }
-  
+
   std::cout << "'get' method works -> success" << std::endl;
 
   std::cout << "check 'getData' method" << std::endl;
   const std::map<std::string, std::string> data = is.getData();
-  for (auto const& x : data) {
+  for (auto const & x : data) {
     std::cout << x.first << ":" << x.second << std::endl;
   }
   std::cout << "'getData' method works -> success" << std::endl;
-  
+
   std::cout << "all checks passed -> overall success" << std::endl;
   return 0; // success
 }

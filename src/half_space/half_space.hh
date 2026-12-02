@@ -50,29 +50,29 @@ class HalfSpace {
 public:
   // side factor top=1 bot=-1
   HalfSpace(Material & material, FFTableMesh & mesh, int side_factor,
-	    SpatialDirectionSet components,
-	    const std::string & name = "half_space");
+            SpatialDirectionSet components,
+            const std::string & name = "half_space");
 
   virtual ~HalfSpace();
 
   // allocate HalfSpace of type
   static HalfSpace * newHalfSpace(Material & material,
-				  FFTableMesh & mesh,
-				  int side_factor,
-				  SpatialDirectionSet components,
-				  const std::string & name,
-				  const SolverMethod & method);
-  
+                                  FFTableMesh & mesh,
+                                  int side_factor,
+                                  SpatialDirectionSet components,
+                                  const std::string & name,
+                                  const SolverMethod & method);
+
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
   virtual void computeDisplacement(bool predicting = false,
-				   unsigned int ts_factor = 1.);
+                                   unsigned int ts_factor = 1.);
   virtual void computeInternal(bool predicting = false,
-			       bool correcting = false,
-			       SolverMethod solver_method = _dynamic,
-			       unsigned int ts_factor = 1);
+                               bool correcting = false,
+                               SolverMethod solver_method = _dynamic,
+                               unsigned int ts_factor = 1);
   virtual void computeResidual(NodalField & external);
   virtual void computeVelocity(bool predicting = false);
 
@@ -86,8 +86,8 @@ public:
 
   // dumper function: returns true if successful
   bool registerDumpFieldToDumper(const std::string & field_name, // what to dump
-				 const std::string & dump_name, // how to name it
-				 Dumper * const dumper);
+                                 const std::string & dump_name,  // how to name it
+                                 Dumper * const dumper);
 
   // restart
   virtual void registerToRestart(Restart & restart);
@@ -95,7 +95,7 @@ public:
   // set half space to steady state (used for transition from
   // quasi-dynamic to dynamic)
   virtual void setSteadyState(bool /*predicting*/ = false) {};
-  
+
 protected:
   // apply fft forward on displacement
   virtual void forwardFFT(bool predicting = false);
@@ -103,33 +103,33 @@ protected:
   virtual void backwardFFT();
 
   virtual void computeStressFourierCoeff(bool predicting = false,
-					 bool correcting = false,
-					 SolverMethod sm = _dynamic,
-					 unsigned int ts_factor = 1) = 0;
+                                         bool correcting = false,
+                                         SolverMethod sm = _dynamic,
+                                         unsigned int ts_factor = 1) = 0;
 
 private:
   void computeDisplacement(NodalField & disp,
-			   NodalField & velo,
-			   NodalField & target,
-			   unsigned int ts_factor = 1.);
+                           NodalField & velo,
+                           NodalField & target,
+                           unsigned int ts_factor = 1.);
   void computeVelocity(NodalField & _velo);
   void correctVelocity(NodalField & velo_n,
-		       NodalField & velo_pc,
-		       NodalField & target);
+                       NodalField & velo_pc,
+                       NodalField & target);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
   // get material of half space
-  const Material& getMaterial() const { return this->material; }
+  const Material & getMaterial() const { return this->material; }
 
   // set time step
   virtual void setTimeStep(double time_step) { this->time_step = time_step; }
 
   // get side factor
   int getSideFactor() const { return this->side_factor; }
-  
+
   // accessors
   FFTableNodalField & getDisp(bool predicting = false) {
     return predicting ? this->disp_pc : this->disp;
@@ -178,7 +178,7 @@ protected:
 
   // velocity
   NodalField velo;
-  
+
   // tractions due to deformation
   FFTableNodalField internal;
 
@@ -189,7 +189,6 @@ protected:
   bool predictor_corrector = false;
   FFTableNodalField disp_pc;
   NodalField velo_pc;
-
 };
 
 __END_UGUCA__

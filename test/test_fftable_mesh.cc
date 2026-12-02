@@ -39,16 +39,18 @@ using namespace uguca;
 
 class TestMesh : public FFTableMesh {
 public:
-  TestMesh(double Lx, int Nx) : FFTableMesh(Lx,Nx) {}
+  TestMesh(double Lx, int Nx) :
+      FFTableMesh(Lx, Nx) {}
   TestMesh(double Lx, int Nx,
-	   double Lz, int Nz) : FFTableMesh(Lx,Nx,Lz,Nz) {}
+           double Lz, int Nz) :
+      FFTableMesh(Lx, Nx, Lz, Nz) {}
   void initWaveNumbersGlobal(TwoDVector & wn) {
     FFTableMesh::initWaveNumbersGlobal(wn);
   }
 };
 
-int main(){
-  
+int main() {
+
   unsigned int nb_nodes_x = 10;
   double length_x = 3;
 
@@ -57,23 +59,23 @@ int main(){
 
   int itest = -1;
   int isol = -1;
-  
+
   // construct 2D mesh
   printf("==============\n2D mesh\n==============\n");
-  TestMesh mesh2d(length_x,nb_nodes_x); // do not initialize
+  TestMesh mesh2d(length_x, nb_nodes_x); // do not initialize
 
   std::cout << "test 2d fft data" << std::endl;
 
   itest = mesh2d.getNbGlobalFFT(0);
-  isol  = nb_nodes_x / 2 + 1;
+  isol = nb_nodes_x / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft x failed" << std::endl;
     return 1; // failure
   }
-  
+
   itest = mesh2d.getNbGlobalFFT(2);
-  isol  = 1;
+  isol = 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft z failed" << std::endl;
@@ -81,7 +83,7 @@ int main(){
   }
 
   itest = mesh2d.getNbGlobalFFT();
-  isol  = nb_nodes_x / 2 + 1;
+  isol = nb_nodes_x / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft failed" << std::endl;
@@ -89,7 +91,7 @@ int main(){
   }
 
   itest = mesh2d.getNbLocalFFT();
-  isol  = nb_nodes_x / 2 + 1;
+  isol = nb_nodes_x / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb fft x failed" << std::endl;
@@ -97,64 +99,66 @@ int main(){
   }
 
   std::cout << "2d fft data success!" << std::endl;
-  
+
   std::cout << "test 2d check wave numbers global" << std::endl;
 
   // vector to fill with wave numbers
   int dim = mesh2d.getDim();
   int size = mesh2d.getNbLocalFFT();
-  TwoDVector vec(3,size);
+  TwoDVector vec(3, size);
 
   // solution
   double * sol2D[2];
-  for (int d=0; d<mesh2d.getDim(); ++d) {
-    sol2D[d] = new double [mesh2d.getNbLocalFFT()];
+  for (int d = 0; d < mesh2d.getDim(); ++d) {
+    sol2D[d] = new double[mesh2d.getNbLocalFFT()];
   }
 
-  double k1 = 2*M_PI / length_x;
-  for (int i=0;  i<mesh2d.getNbLocalFFT(); ++i) {
-    sol2D[0][i] = i*k1;
+  double k1 = 2 * M_PI / length_x;
+  for (int i = 0; i < mesh2d.getNbLocalFFT(); ++i) {
+    sol2D[0][i] = i * k1;
     sol2D[1][i] = 0.;
   }
-  
+
   // fill vector with wave numbers (global=local)
   mesh2d.initWaveNumbersGlobal(vec);
 
   // test
-  for (int d=0; d<mesh2d.getDim(); ++d) {
-    for (int i=0; i<mesh2d.getNbLocalFFT(); ++i) {
-      std::cout << vec(i,d) << " ";
-      if (std::abs(vec(i,d) - sol2D[d][i]) > 1e-4) {
-	std::cerr << std::endl << std::abs(vec(i,d) - sol2D[d][i]) << std::endl;
-	std::cerr << std::endl << "(" << d << "," << i << ") = "
-		  << vec(i,d) << " (should be = "
-		  << sol2D[d][i] << ")" << std::endl;
-	return 1; // failure
+  for (int d = 0; d < mesh2d.getDim(); ++d) {
+    for (int i = 0; i < mesh2d.getNbLocalFFT(); ++i) {
+      std::cout << vec(i, d) << " ";
+      if (std::abs(vec(i, d) - sol2D[d][i]) > 1e-4) {
+        std::cerr << std::endl
+                  << std::abs(vec(i, d) - sol2D[d][i]) << std::endl;
+        std::cerr << std::endl
+                  << "(" << d << "," << i << ") = "
+                  << vec(i, d) << " (should be = "
+                  << sol2D[d][i] << ")" << std::endl;
+        return 1; // failure
       }
     }
     std::cout << std::endl;
   }
-  
+
   std::cout << "test 2d check wave numbers global success!" << std::endl;
-  
+
 
   // construct 3D mesh
   printf("==============\n3D mesh\n==============\n");
-  TestMesh mesh3d(length_x,nb_nodes_x,
-		  length_z,nb_nodes_z); // do not initialize
+  TestMesh mesh3d(length_x, nb_nodes_x,
+                  length_z, nb_nodes_z); // do not initialize
 
   std::cout << "test 3d fft data" << std::endl;
-  
+
   itest = mesh3d.getNbGlobalFFT(0);
-  isol  = nb_nodes_x;
+  isol = nb_nodes_x;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft x failed" << std::endl;
     return 1; // failure
   }
-  
+
   itest = mesh3d.getNbGlobalFFT(2);
-  isol  = nb_nodes_z / 2 + 1;
+  isol = nb_nodes_z / 2 + 1;
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft z failed" << std::endl;
@@ -162,7 +166,7 @@ int main(){
   }
 
   itest = mesh3d.getNbGlobalFFT();
-  isol  = nb_nodes_x * (nb_nodes_z / 2 + 1);
+  isol = nb_nodes_x * (nb_nodes_z / 2 + 1);
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb global fft failed" << std::endl;
@@ -170,7 +174,7 @@ int main(){
   }
 
   itest = mesh3d.getNbLocalFFT();
-  isol  = nb_nodes_x * (nb_nodes_z / 2 + 1);
+  isol = nb_nodes_x * (nb_nodes_z / 2 + 1);
   if (itest != isol) {
     std::cerr << isol << " " << itest << std::endl;
     std::cerr << "nb fft x failed" << std::endl;
@@ -178,49 +182,51 @@ int main(){
   }
 
   std::cout << "3d fft data success!" << std::endl;
-  
+
   std::cout << "test 3d check wave numbers global" << std::endl;
 
   // vector to fill with wave numbers
   dim = mesh3d.getDim();
   size = mesh3d.getNbLocalFFT();
-  TwoDVector vec3d(dim,size);
+  TwoDVector vec3d(dim, size);
 
   // solution
-  std::vector<std::vector<double> > sol3D(3);
-  for (int d=0; d<mesh3d.getDim(); ++d) {
+  std::vector<std::vector<double>> sol3D(3);
+  for (int d = 0; d < mesh3d.getDim(); ++d) {
     sol3D[d].resize(mesh3d.getNbLocalFFT());
   }
 
-  double m1 = 2*M_PI / length_z;
-  int f_ny_x = mesh3d.getNbGlobalFFT(0)/2+1;
-  for (int i=0;  i<mesh3d.getNbGlobalFFT(0); ++i) {
-    for (int j=0;  j<mesh3d.getNbGlobalFFT(2); ++j) {
-      int ij = i*mesh3d.getNbGlobalFFT(2) + j;
-      sol3D[0][ij] = k1*(i - (i/f_ny_x)*mesh3d.getNbGlobalFFT(0));
+  double m1 = 2 * M_PI / length_z;
+  int f_ny_x = mesh3d.getNbGlobalFFT(0) / 2 + 1;
+  for (int i = 0; i < mesh3d.getNbGlobalFFT(0); ++i) {
+    for (int j = 0; j < mesh3d.getNbGlobalFFT(2); ++j) {
+      int ij = i * mesh3d.getNbGlobalFFT(2) + j;
+      sol3D[0][ij] = k1 * (i - (i / f_ny_x) * mesh3d.getNbGlobalFFT(0));
       sol3D[1][ij] = 0.;
-      sol3D[2][ij] = m1*j;
+      sol3D[2][ij] = m1 * j;
     }
   }
-  
+
   // fill vector with wave numbers (global=local)
   mesh3d.initWaveNumbersGlobal(vec3d);
 
   // test
-  for (int d=0; d<mesh3d.getDim(); ++d) {
-    for (int i=0; i<mesh3d.getNbLocalFFT(); ++i) {
-      std::cout << vec3d(i,d) << " ";
-      if (std::abs(vec3d(i,d) - sol3D[d][i]) > 1e-4) {
-	std::cerr << std::endl << std::abs(vec3d(i,d) - sol3D[d][i]) << std::endl;
-	std::cerr << std::endl << "(" << d << "," << i << ") = "
-		  << vec3d(i,d) << " (should be = "
-		  << sol3D[d][i] << ")" << std::endl;
-	return 1; // failure
+  for (int d = 0; d < mesh3d.getDim(); ++d) {
+    for (int i = 0; i < mesh3d.getNbLocalFFT(); ++i) {
+      std::cout << vec3d(i, d) << " ";
+      if (std::abs(vec3d(i, d) - sol3D[d][i]) > 1e-4) {
+        std::cerr << std::endl
+                  << std::abs(vec3d(i, d) - sol3D[d][i]) << std::endl;
+        std::cerr << std::endl
+                  << "(" << d << "," << i << ") = "
+                  << vec3d(i, d) << " (should be = "
+                  << sol3D[d][i] << ")" << std::endl;
+        return 1; // failure
       }
     }
     std::cout << std::endl;
   }
-  
+
   std::cout << "test 3d check wave numbers global success!" << std::endl;
   std::cout << "all checks passed -> overall success" << std::endl;
 

@@ -39,12 +39,12 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 FFTableMesh::FFTableMesh(double Lx, int Nx) :
-  BaseMesh(2, Nx),
-  lengths({Lx,0,0}),
-  nb_nodes_global({Nx,1,1}),
-  wave_numbers_local(2,0),
-  mode_zero_rank(0),
-  mode_zero_index(0) {
+    BaseMesh(2, Nx),
+    lengths({Lx, 0, 0}),
+    nb_nodes_global({Nx, 1, 1}),
+    wave_numbers_local(2, 0),
+    mode_zero_rank(0),
+    mode_zero_index(0) {
 
   this->nb_fft_global = {this->nb_nodes_global[0] / 2 + 1, 1, 1};
 
@@ -54,13 +54,13 @@ FFTableMesh::FFTableMesh(double Lx, int Nx) :
 
 /* -------------------------------------------------------------------------- */
 FFTableMesh::FFTableMesh(double Lx, int Nx,
-			 double Lz, int Nz) :
-  BaseMesh(3, Nx*Nz),
-  lengths({Lx,0,Lz}),
-  nb_nodes_global({Nx,1,Nz}),
-  wave_numbers_local(3,0),
-  mode_zero_rank(0),
-  mode_zero_index(0) {
+                         double Lz, int Nz) :
+    BaseMesh(3, Nx * Nz),
+    lengths({Lx, 0, Lz}),
+    nb_nodes_global({Nx, 1, Nz}),
+    wave_numbers_local(3, 0),
+    mode_zero_rank(0),
+    mode_zero_index(0) {
 
   this->nb_fft_global = {this->nb_nodes_global[0], 1, this->nb_nodes_global[2] / 2 + 1};
 
@@ -73,8 +73,8 @@ FFTableMesh::~FFTableMesh() {
 
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   if (prank == this->root) {
-    
-    for (unsigned int i=0; i<this->forward_plans.size(); ++i) {
+
+    for (unsigned int i = 0; i < this->forward_plans.size(); ++i) {
       fftw_destroy_plan(this->forward_plans[i]);
       fftw_destroy_plan(this->backward_plans[i]);
       // do not call fftw_cleanup() because we don't know if all plans are destroyed
@@ -96,7 +96,7 @@ void FFTableMesh::registerForFFT(FFTableNodalField & nodal_field) {
   if (prank == this->root) {
 
     // loop over all components of the nodal field
-    for (const auto& d : nodal_field.getComponents()) {
+    for (const auto & d : nodal_field.getComponents()) {
 
       // access relevant storage
       double * nfc = nodal_field.data(d);
@@ -107,36 +107,35 @@ void FFTableMesh::registerForFFT(FFTableNodalField & nodal_field) {
       fftw_plan backward_plan = NULL;
 
       // create fftw plans for relevant dimension
-      if (this->dim==2) {
-	forward_plan = fftw_plan_dft_r2c_1d(this->nb_nodes_global[0],
-					    nfc, fd_nfc, FFTW_MEASURE);
-	backward_plan = fftw_plan_dft_c2r_1d(this->nb_nodes_global[0],
-					     fd_nfc, nfc, FFTW_MEASURE);
-      }
-      else if (this->dim==3) {
-	forward_plan = fftw_plan_dft_r2c_2d(this->nb_nodes_global[0],
-					    this->nb_nodes_global[2],
-					    nfc, fd_nfc, FFTW_MEASURE);
-	backward_plan = fftw_plan_dft_c2r_2d(this->nb_nodes_global[0],
-					     this->nb_nodes_global[2],
-					     fd_nfc, nfc, FFTW_MEASURE);
+      if (this->dim == 2) {
+        forward_plan = fftw_plan_dft_r2c_1d(this->nb_nodes_global[0],
+                                            nfc, fd_nfc, FFTW_MEASURE);
+        backward_plan = fftw_plan_dft_c2r_1d(this->nb_nodes_global[0],
+                                             fd_nfc, nfc, FFTW_MEASURE);
+      } else if (this->dim == 3) {
+        forward_plan = fftw_plan_dft_r2c_2d(this->nb_nodes_global[0],
+                                            this->nb_nodes_global[2],
+                                            nfc, fd_nfc, FFTW_MEASURE);
+        backward_plan = fftw_plan_dft_c2r_2d(this->nb_nodes_global[0],
+                                             this->nb_nodes_global[2],
+                                             fd_nfc, nfc, FFTW_MEASURE);
       }
       this->forward_plans.push_back(forward_plan);
       this->backward_plans.push_back(backward_plan);
-    
+
       // set the fftw_plan_id of the nodal field component (can do because friend)
-      nodal_field.fftw_plan_ids[d] = this->forward_plans.size()-1;
+      nodal_field.fftw_plan_ids[d] = this->forward_plans.size() - 1;
     }
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void FFTableMesh::unregisterForFFT(FFTableNodalField & nodal_field) {
-  
+
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   if (prank == this->root) {
     // loop over all components of the nodal field
-    for (const auto& d : nodal_field.getComponents()) {
+    for (const auto & d : nodal_field.getComponents()) {
       fftw_destroy_plan(this->forward_plans[nodal_field.getFFTWPlanId(d)]);
       fftw_destroy_plan(this->backward_plans[nodal_field.getFFTWPlanId(d)]);
     }
@@ -148,26 +147,26 @@ void FFTableMesh::forwardFFT(FFTableNodalField & nodal_field) {
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   if (prank == this->root) {
     // loop over all components of the nodal field
-    for (const auto& d : nodal_field.getComponents()) {
+    for (const auto & d : nodal_field.getComponents()) {
       fftw_execute(this->forward_plans[nodal_field.getFFTWPlanId(d)]);
     }
   }
 }
-  
+
 /* -------------------------------------------------------------------------- */
 void FFTableMesh::backwardFFT(FFTableNodalField & nodal_field) {
-  
+
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   if (prank == this->root) {
     // loop over all components of the nodal field
-    for (const auto& d : nodal_field.getComponents()) {
+    for (const auto & d : nodal_field.getComponents()) {
 
       fftw_execute(this->backward_plans[nodal_field.getFFTWPlanId(d)]);
-    
+
       double nb_nodes_global = this->getNbGlobalNodes();
       double * p_field = nodal_field.data(d);
-      for (int i=0; i<this->getNbLocalNodesAlloc(); ++i) { // for fftw_mpi it includes padding
-	p_field[i] /= nb_nodes_global;
+      for (int i = 0; i < this->getNbLocalNodesAlloc(); ++i) { // for fftw_mpi it includes padding
+        p_field[i] /= nb_nodes_global;
       }
     }
   }
@@ -183,32 +182,31 @@ void FFTableMesh::backwardFFT(FFTableNodalField & nodal_field) {
 void FFTableMesh::initWaveNumbersGlobal(TwoDVector & wave_numbers) {
 
   // fundamental mode
-  double k1 = 2*M_PI / this->lengths[0];
+  double k1 = 2 * M_PI / this->lengths[0];
   double m1 = 0.0;
   if (this->dim == 3)
-    m1 = 2*M_PI / this->lengths[2];
+    m1 = 2 * M_PI / this->lengths[2];
 
   // compute nyquest frequency
   int f_ny_x = this->nb_fft_global[0]; // 2D
   if (this->dim == 3)
-    f_ny_x = this->nb_fft_global[0]/2+1;
+    f_ny_x = this->nb_fft_global[0] / 2 + 1;
 
   // init wave numbers global
-  for (int i=0; i<this->nb_fft_global[0]; ++i) {
-    for (int j=0; j<this->nb_fft_global[2]; ++j) {
-      int ij =  i*this->nb_fft_global[2] + j;
-      
-      if (this-> dim == 2) {
-	wave_numbers(ij,0) = k1 * i;
-      }
-      else {
-	// after nyquest frequncy modes are negative
-	// e.g. 0, 1, 2, ... ny, -ny, -ny+1, ... -2, -1
-	wave_numbers(ij,0) = k1 * (i - (i/f_ny_x)*this->nb_fft_global[0]);
-	wave_numbers(ij,2) = m1 * j;
+  for (int i = 0; i < this->nb_fft_global[0]; ++i) {
+    for (int j = 0; j < this->nb_fft_global[2]; ++j) {
+      int ij = i * this->nb_fft_global[2] + j;
+
+      if (this->dim == 2) {
+        wave_numbers(ij, 0) = k1 * i;
+      } else {
+        // after nyquest frequncy modes are negative
+        // e.g. 0, 1, 2, ... ny, -ny, -ny+1, ... -2, -1
+        wave_numbers(ij, 0) = k1 * (i - (i / f_ny_x) * this->nb_fft_global[0]);
+        wave_numbers(ij, 2) = m1 * j;
       }
 
-      wave_numbers(ij,1) = 0.0; // we re on the xz plane
+      wave_numbers(ij, 1) = 0.0; // we re on the xz plane
     }
   }
 }

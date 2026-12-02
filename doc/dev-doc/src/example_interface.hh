@@ -15,9 +15,9 @@ class ExampleInterface : public Interface {
 public:
 
   ExampleInterface(FFTableMesh & mesh,
-		   Material & top_material,
-		   InterfaceLaw & law,
-		   const SolverMethod & method = _dynamic);
+                   Material & top_material,
+                   InterfaceLaw & law,
+                   const SolverMethod & method = _dynamic);
 
   virtual ~ExampleInterface();
 
@@ -28,18 +28,18 @@ public:
 
   // compute force needed to close normal gap
   virtual void closingNormalGapForce(NodalFieldComponent & close_force,
-				     bool predicting = false);
+                                     bool predicting = false);
 
   // compute force needed to maintain current shear gap
   virtual void maintainShearGapForce(NodalField & maintain_force);
 
   // compute gap in displacement
   virtual void computeGap(NodalField & gap,
-			  bool predicting = false);
+                          bool predicting = false);
 
   // compute gap relative velocity
   virtual void computeGapVelocity(NodalField & gap_velo,
-				  bool predicting = false);
+                                  bool predicting = false);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -61,7 +61,7 @@ private:
 
   // half spaces
   HalfSpace * top;
-  
+
   // YOU CAN ADD NEW FIELDS HERE
   NodalField & example_field;
 };

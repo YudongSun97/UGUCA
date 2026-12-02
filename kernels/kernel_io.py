@@ -19,16 +19,17 @@
 # it under the terms of the GNU Lesser General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-# 
+#
 # uguca is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU Lesser General Public License for more details.
-# 
+#
 # You should have received a copy of the GNU Lesser General Public License
 # along with uguca.  If not, see <https://www.gnu.org/licenses/>.
 ####
 import numpy as np
+
 
 # read kernel files
 def load_kernel_txt(fname):
@@ -36,14 +37,15 @@ def load_kernel_txt(fname):
         lines = f.readlines()
 
     dt = float(lines[0])
-    ftxt=lines[1].split(',')[:-1]
+    ftxt = lines[1].split(',')[:-1]
     f = [float(i) for i in ftxt]
-    t = np.arange(len(f))*dt
+    t = np.arange(len(f)) * dt
 
-    return f,t
+    return f, t
+
 
 # save kernel files
-def save_to_txt(hinv,dt,fname):
+def save_to_txt(hinv, dt, fname):
     with open(fname, 'w') as f:
         f.write("{:.12e}\n".format(float(dt)))
         for h in hinv:

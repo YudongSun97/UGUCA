@@ -51,9 +51,9 @@ public:
 
 
   LinearNormalCohesiveLaw(BaseMesh & mesh,
-			  double Gc_default,
-			  double sigma_c_default,
-			  const std::string & name = "lnclaw");
+                          double Gc_default,
+                          double sigma_c_default,
+                          const std::string & name = "lnclaw");
 
   virtual ~LinearNormalCohesiveLaw() {};
 
@@ -62,8 +62,8 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   void computeCohesiveForces(NodalField & cohesion,
-			     bool predicting = false,
-			     unsigned int ts_factor = 1.);
+                             bool predicting = false,
+                             unsigned int ts_factor = 1.);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -71,11 +71,11 @@ public:
   // restart
   virtual void registerToRestart(Restart & restart);
 
- /* ------------------------------------------------------------------------ */
- /* Accessors                                                                */
- /* ------------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------------ */
+  /* Accessors                                                                */
+  /* ------------------------------------------------------------------------ */
 public:
-  NodalField & getGc()     { return this->G_c;   }
+  NodalField & getGc() { return this->G_c; }
   NodalField & getSigmac() { return this->sigma_c; }
 
   /* ------------------------------------------------------------------------ */

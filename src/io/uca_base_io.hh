@@ -43,7 +43,9 @@ __BEGIN_UGUCA__
 /* -------------------------------------------------------------------------- */
 class BaseIO {
 public:
-  enum class Format { ASCII, CSV, Binary };
+  enum class Format { ASCII,
+                      CSV,
+                      Binary };
   /* ------------------------------------------------------------------------ */
   /* Typedefs                                                                 */
   /* ------------------------------------------------------------------------ */
@@ -64,17 +66,17 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   // sets variables and creates folder
-  virtual void initIO(const std::string &bname,
-		      const std::string &path,
-		      const Format format = Format::ASCII);
+  virtual void initIO(const std::string & bname,
+                      const std::string & path,
+                      const Format format = Format::ASCII);
 
   virtual void registerIO(const std::string & name,
-			  NodalField & nodal_field);
+                          NodalField & nodal_field);
   virtual void registerIO(const std::string & name,
-			  HistFFTableNodalField & lim_history);
+                          HistFFTableNodalField & lim_history);
 
   virtual void registerIO(NodalField & nodal_field);
-  
+
   virtual void dump(unsigned long long step, double time = 0.);
   virtual void load(unsigned long long step);
 
@@ -82,23 +84,23 @@ protected:
 
   virtual void setBaseName(const std::string & bname);
   std::fstream * openFile(const std::string & path_to_file,
-			  std::fstream::openmode mode); 
+                          std::fstream::openmode mode);
   virtual void closeFiles(bool release_memory);
 
   void dumpField(std::fstream * dump_file,
-		 const NodalField & nodal_field);
+                 const NodalField & nodal_field);
   void loadField(std::fstream * load_file,
-		 NodalField & nodal_field);
+                 NodalField & nodal_field);
 
   void dumpHistory(std::fstream * dump_file,
-		   const HistFFTableNodalField & limited_history);
+                   const HistFFTableNodalField & limited_history);
   void loadHistory(std::fstream * dump_file,
-		   HistFFTableNodalField & limited_history);
+                   HistFFTableNodalField & limited_history);
 
   // writing data
   void write(std::fstream * dump_file, const double * data, int size);
   void read(std::fstream * dump_file, double * data, int size);
-  
+
   /* ------------------------------------------------------------------------ */
   /* File system related methods                                              */
   /* ------------------------------------------------------------------------ */
@@ -110,10 +112,10 @@ public:
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  
- /* ------------------------------------------------------------------------ */
- /* Class Members                                                            */
- /* ------------------------------------------------------------------------ */
+
+  /* ------------------------------------------------------------------------ */
+  /* Class Members                                                            */
+  /* ------------------------------------------------------------------------ */
 protected:
   // has dump been initiated?
   bool initiated;
@@ -136,7 +138,7 @@ protected:
 
   // rank string
   std::string rank_str = ".proc";
-  
+
   // precision of dump to text
   int precision = 6;
 
@@ -145,7 +147,7 @@ protected:
 
   // registered limited history
   HistoryMap registered_histories;
-  
+
   // open files
   FileMap open_files;
 };

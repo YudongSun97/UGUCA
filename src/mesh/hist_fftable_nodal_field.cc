@@ -34,9 +34,9 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 HistFFTableNodalField::HistFFTableNodalField(FFTableMesh & mesh,
-					     SpatialDirectionSet components,
-					     const std::string & name) :
-  FFTableNodalField(mesh,components,name) {
+                                             SpatialDirectionSet components,
+                                             const std::string & name) :
+    FFTableNodalField(mesh, components, name) {
 
   // copy start from fftable nodal field
   this->hist_start = this->fd_start;
@@ -50,21 +50,20 @@ HistFFTableNodalField::HistFFTableNodalField(FFTableMesh & mesh,
 void HistFFTableNodalField::addCurrentValueToHistory(unsigned int add_count) {
 
   // hist_storage and fd_storage have same size (by construction)
-  for (size_t i=0; i<this->hist_storage.size(); ++i) {
+  for (size_t i = 0; i < this->hist_storage.size(); ++i) {
     this->hist_storage[i].addCurrentValue(this->fd_storage[i], add_count);
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void HistFFTableNodalField::addCurrentValueToHistory(FFTableNodalField & other,
-						     unsigned int add_count) {
+                                                     unsigned int add_count) {
 
-  if ((this->getNbFFT() != other.getNbFFT())
-      || (this->getNbComponents() != other.getNbComponents()))
+  if ((this->getNbFFT() != other.getNbFFT()) || (this->getNbComponents() != other.getNbComponents()))
     throw std::runtime_error("HistFFTableNodalField don't match!");
-      
+
   // hist_storage and fd_storage have same size (by construction)
-  for (size_t i=0; i<this->hist_storage.size(); ++i) {
+  for (size_t i = 0; i < this->hist_storage.size(); ++i) {
     this->hist_storage[i].addCurrentValue(other.fd_data(0)[i], add_count);
   }
 }
@@ -73,8 +72,8 @@ void HistFFTableNodalField::addCurrentValueToHistory(FFTableNodalField & other,
 void HistFFTableNodalField::changeCurrentValueOfHistory(unsigned int change_count) {
 
   // hist_storage and fd_storage have same size (by construction)
-  for (size_t i=0; i<this->hist_storage.size(); ++i) {
-    for (unsigned int j=0; j<change_count; ++j)
+  for (size_t i = 0; i < this->hist_storage.size(); ++i) {
+    for (unsigned int j = 0; j < change_count; ++j)
       this->hist_storage[i].changeValueAtIndex(this->fd_storage[i], j);
   }
 }
@@ -82,26 +81,25 @@ void HistFFTableNodalField::changeCurrentValueOfHistory(unsigned int change_coun
 /* -------------------------------------------------------------------------- */
 void HistFFTableNodalField::fillHistoryWithCurrentValue() {
   // hist_storage and fd_storage have same size (by construction)
-  for (size_t i=0; i<this->hist_storage.size(); ++i) {
+  for (size_t i = 0; i < this->hist_storage.size(); ++i) {
     this->hist_storage[i].fillHistory(this->fd_storage[i]);
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void HistFFTableNodalField::fillHistoryWithCurrentValue(FFTableNodalField & other) {
-  if ((this->getNbFFT() != other.getNbFFT())
-      || (this->getNbComponents() != other.getNbComponents()))
+  if ((this->getNbFFT() != other.getNbFFT()) || (this->getNbComponents() != other.getNbComponents()))
     throw std::runtime_error("HistFFTableNodalField don't match!");
-      
+
   // hist_storage and fd_storage have same size (by construction)
-  for (size_t i=0; i<this->hist_storage.size(); ++i) {
+  for (size_t i = 0; i < this->hist_storage.size(); ++i) {
     this->hist_storage[i].fillHistory(other.fd_data(0)[i]);
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void HistFFTableNodalField::extendHistory(unsigned int size) {
-  for (size_t i=0; i<this->hist_storage.size(); ++i) {
+  for (size_t i = 0; i < this->hist_storage.size(); ++i) {
     this->hist_storage[i].extend(size);
   }
 }

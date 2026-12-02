@@ -51,8 +51,8 @@ class BarrasLaw : public InterfaceLaw {
 public:
 
   BarrasLaw(BaseMesh & mesh,
-	    double tau_max_default, double delta_c_default,
-	    const std::string & name = "blaw");
+            double tau_max_default, double delta_c_default,
+            const std::string & name = "blaw");
   virtual ~BarrasLaw() {};
 
   /* ------------------------------------------------------------------------ */
@@ -60,20 +60,20 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   void computeCohesiveForces(NodalField & cohesion,
-			     bool predicting = false,
-			     unsigned int ts_factor = 1.);
-  
+                             bool predicting = false,
+                             unsigned int ts_factor = 1.);
+
   virtual void registerDumpField(const std::string & field_name);
-  
+
   // restart
   virtual void registerToRestart(Restart & restart);
 
- /* ------------------------------------------------------------------------ */
- /* Accessors                                                                */
- /* ------------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------------ */
+  /* Accessors                                                                */
+  /* ------------------------------------------------------------------------ */
 public:
   NodalField & getTauMax() { return this->tau_max; }
-  NodalField & getDc()     { return this->delta_c; }
+  NodalField & getDc() { return this->delta_c; }
 
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */

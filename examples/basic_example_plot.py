@@ -7,36 +7,36 @@ exname = 'basic_example'
 
 # get time data
 Tdata = []
-with open(exname+".time",'r') as fl:
+with open(exname + ".time", 'r') as fl:
     lines = fl.readlines()
 for line in lines:
     Tdata.append(float(line.strip().split()[-1]))
 
 # get space data
 Xdata = []
-with open(exname+".coords",'r') as fl:
+with open(exname + ".coords", 'r') as fl:
     lines = fl.readlines()
 for line in lines:
     Xdata.append(float(line.strip().split()[0]))
 
 # get field data
 Vdata = []
-with open(exname+"-DataFiles/cohesion.out",'r') as fl:
+with open(exname + "-DataFiles/cohesion.out", 'r') as fl:
     lines = fl.readlines()
 for line in lines:
     Vdata.append([float(i) for i in line.strip().split()])
 Vdata = np.array(Vdata)
 
 # get components
-nb_nodes = (int)(Vdata.shape[1]/2)
-Vdata = Vdata[:,:nb_nodes]
+nb_nodes = (int)(Vdata.shape[1] / 2)
+Vdata = Vdata[:, :nb_nodes]
 
 
 # plot
 fig = plt.figure()
 ax = fig.add_subplot(111)
 XV, TV = np.meshgrid(Xdata, Tdata)
-pc = ax.pcolor(XV,TV,Vdata)
+pc = ax.pcolor(XV, TV, Vdata)
 cbar = fig.colorbar(pc)
 cbar.set_label('cohesion')
 ax.set_xlabel('x')

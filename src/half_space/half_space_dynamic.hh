@@ -38,14 +38,14 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 class HalfSpaceDynamic : public HalfSpace {
-  
+
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
   HalfSpaceDynamic(Material & material, FFTableMesh & mesh, int side_factor,
-		   SpatialDirectionSet components,
-		   const std::string & name = "half_space");
+                   SpatialDirectionSet components,
+                   const std::string & name = "half_space");
 
   virtual ~HalfSpaceDynamic();
 
@@ -53,36 +53,36 @@ public:
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
-  
+
   // init convolutions
   virtual void initConvolutions();
 
   // restart
   virtual void registerToRestart(Restart & restart);
-  
+
   // set to steady state
   virtual void setSteadyState(bool predicting = false);
-  
+
 protected:
   /// preintegrate kernels
   virtual void preintegrateKernels();
 
   /// compute the stress fourier coefficients (fails if not dynamic)
   virtual void computeStressFourierCoeff(bool predicting = false,
-					 bool correcting = false,
-					 SolverMethod sm = _dynamic,
-					 unsigned int ts_factor = 1);
+                                         bool correcting = false,
+                                         SolverMethod sm = _dynamic,
+                                         unsigned int ts_factor = 1);
 
   /// compute the stress fourier coefficients for dynamic case
   void computeStressFourierCoeffDynamic(bool predicting,
-					bool correcting,
-					unsigned int ts_factor = 1);
+                                        bool correcting,
+                                        unsigned int ts_factor = 1);
 
   /// compute F from U in fourier space
   void computeF(FFTableNodalField & F,
-		const FFTableNodalField & U,
-		const Convolutions & cnvls);
-  
+                const FFTableNodalField & U,
+                const Convolutions & cnvls);
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -92,13 +92,13 @@ public:
 
   // get stable time step
   virtual double getStableTimeStep();
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
 
-  // convolutions 
+  // convolutions
   Convolutions convols;
 };
 

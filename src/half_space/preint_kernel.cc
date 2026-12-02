@@ -36,12 +36,12 @@ __BEGIN_UGUCA__
 
 // BLAS INTERFACE
 #ifdef UCA_USE_BLAS
-extern "C"{
-double ddot_(const int    * __restrict__ N,
+extern "C" {
+double ddot_(const int * __restrict__ N,
              const double * __restrict__ a,
-             const int    * __restrict__ inca,
+             const int * __restrict__ inca,
              const double * __restrict__ b,
-             const int    * __restrict__ incb);
+             const int * __restrict__ incb);
 }
 
 double blas_dot(const int & N, const double * __restrict__ a, const int inca, const double * __restrict__ b, const int incb) {
@@ -51,13 +51,11 @@ double blas_dot(const int & N, const double * __restrict__ a, const int inca, co
 
 /* -------------------------------------------------------------------------- */
 PreintKernel::PreintKernel(const Kernel * kernel) :
-  kernel(kernel) {
-
+    kernel(kernel) {
 }
 
 /* -------------------------------------------------------------------------- */
 PreintKernel::~PreintKernel() {
-
 }
 
 /* -------------------------------------------------------------------------- */
@@ -75,15 +73,15 @@ void PreintKernel::preintegrate(double time_factor, double time_step) {
 
   // compute trapezoidal integral over time step
   double k_i = this->kernel->at(0.);
-  for (unsigned int i=0; i<nb_integration_int; ++i) {
-    double k_ii = this->kernel->at( (i+1)*time_step * time_factor); // k after i-th step
+  for (unsigned int i = 0; i < nb_integration_int; ++i) {
+    double k_ii = this->kernel->at((i + 1) * time_step * time_factor); // k after i-th step
     this->values[i] = 0.5 * (k_i + k_ii) * time_step * time_factor;
     k_i = k_ii;
   }
 
   // compute integral of kernel
   this->integral = 0.0;
-  for (unsigned int i=0; i<nb_integration_int; ++i) {
+  for (unsigned int i = 0; i < nb_integration_int; ++i) {
     this->integral += this->values[i];
   }
 }
@@ -92,7 +90,7 @@ void PreintKernel::preintegrate(double time_factor, double time_step) {
 void PreintKernel::multiplyBy(double factor) {
 
   unsigned int nb_integration_int = this->values.size();
-  for (unsigned int i=0; i<nb_integration_int; ++i) {
+  for (unsigned int i = 0; i < nb_integration_int; ++i) {
     this->values[i] *= factor;
   }
 }
@@ -121,8 +119,7 @@ std::complex<double> PreintKernel::convolve(const ModalLimitedHistory & __restri
   if (size - index_now >= nb_U) {
     real += blas_dot(nb_U, &values[0], inca, &Ur_p[index_now], incb);
     imag += blas_dot(nb_U, &values[0], inca, &Ui_p[index_now], incb);
-  }
-  else {
+  } else {
     unsigned int length = size - index_now;
     real += blas_dot(length, &values[0], inca, &Ur_p[index_now], incb);
     imag += blas_dot(length, &values[0], inca, &Ui_p[index_now], incb);
@@ -130,15 +127,14 @@ std::complex<double> PreintKernel::convolve(const ModalLimitedHistory & __restri
     real += blas_dot(nb_U - offset, &values[offset], inca, &Ur_p[0], incb);
     imag += blas_dot(nb_U - offset, &values[offset], inca, &Ui_p[0], incb);
   }
-#else /* VECTORIZED CODE */
+#else  /* VECTORIZED CODE */
   if (size - index_now >= nb_U) {
     for (unsigned int i = 0; i < nb_U; ++i) {
       double K_cum = this->values[i];
       real += K_cum * Ur_p[index_now + i];
       imag += K_cum * Ui_p[index_now + i];
     }
-  }
-  else {
+  } else {
     for (unsigned int i = 0; i < size - index_now; ++i) {
       double K_cum = this->values[i];
       real += K_cum * Ur_p[index_now + i];
