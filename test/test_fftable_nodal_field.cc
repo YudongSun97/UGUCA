@@ -70,12 +70,12 @@ int main() {
   for (const auto& d : solution.getComponents()) {
     for (int i=0; i<mesh.getNbGlobalNodes(0); ++i) {
       for (int j=0; j<mesh.getNbGlobalNodes(2); ++j) {
-	int ij = i*mesh.getNbGlobalNodes(2)+j;
-	double x = coords(ij,0);
-	double z = coords(ij,2);
-	if (prank!=0) continue;
-	solution(ij,d) = 1.0+cos(x*4*M_PI)*sin(z*8*M_PI)+cos(x*2*M_PI);
-	ftf(ij,d) = solution(ij,d);
+        int ij = i * mesh.getNbGlobalNodes(2) + j;
+        if (prank != 0) continue;
+        double x = coords(ij, 0);
+        double z = coords(ij, 2);
+        solution(ij, d) = 1.0 + cos(x * 4 * M_PI) * sin(z * 8 * M_PI) + cos(x * 2 * M_PI);
+        ftf(ij, d) = solution(ij, d);
       }
     }
   }

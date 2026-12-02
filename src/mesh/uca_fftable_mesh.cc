@@ -48,8 +48,10 @@ FFTableMesh::FFTableMesh(double Lx, int Nx) :
 
   this->nb_fft_global = {this->nb_nodes_global[0] / 2 + 1, 1, 1};
 
-  this->resize(this->getNbGlobalFFT());
-  this->initWaveNumbersGlobal(this->wave_numbers_local);
+  int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
+  this->resize(prank == this->root ? this->getNbGlobalFFT() : 0);
+  if (prank == this->root)
+    this->initWaveNumbersGlobal(this->wave_numbers_local);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -64,8 +66,10 @@ FFTableMesh::FFTableMesh(double Lx, int Nx,
 
   this->nb_fft_global = {this->nb_nodes_global[0], 1, this->nb_nodes_global[2] / 2 + 1};
 
-  this->resize(this->getNbGlobalFFT());
-  this->initWaveNumbersGlobal(this->wave_numbers_local);
+  int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
+  this->resize(prank == this->root ? this->getNbGlobalFFT() : 0);
+  if (prank == this->root)
+    this->initWaveNumbersGlobal(this->wave_numbers_local);
 }
 
 /* -------------------------------------------------------------------------- */

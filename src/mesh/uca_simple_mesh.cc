@@ -75,9 +75,6 @@ void SimpleMesh::init() {
     // use const cast: not changing length, only content
     this->initSimpleCoords(const_cast<TwoDVector&>(this->getLocalCoords()));
   }
-  else { // prank != root
-    BaseMesh::resize(0);
-  }
 }
 
 /* --------------------------------------------------------------------------

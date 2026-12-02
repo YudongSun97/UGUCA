@@ -70,10 +70,12 @@ void DistributedFFTableMesh::init() {
 
     if (psize%2 != 0)
       throw std::runtime_error("ERROR: number of mpi process needs to be even\n");
-    
-    // global wave numbers
-    TwoDVector wave_numbers_global(this->dim,this->getNbGlobalFFT());  // local {k,-,m}
-    this->initWaveNumbersGlobal(wave_numbers_global);
+
+    // global wave numbers: only the root needs them (to assign and scatter the modes)
+    int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
+    TwoDVector wave_numbers_global(this->dim, prank == this->root ? this->getNbGlobalFFT() : 0); // local {k,-,m}
+    if (prank == this->root)
+      this->initWaveNumbersGlobal(wave_numbers_global);
 
     // assign the modes to procs
     // fills the this->sort_fft_modes_map
@@ -86,10 +88,12 @@ void DistributedFFTableMesh::init() {
 				   this->root);
     }
 
-    // for sorting (all ranks should be able to do it)
+    // buffer for sorting and scattering/gathering: only used by the root
     //this->fftw_complex_buffer.resize(this->max_fft_pp*psize); // does not work because vector of array
-    std::vector<fftw_complex> tmp(this->max_fft_pp*psize);
-    this->fftw_complex_buffer.swap(tmp);
+    if (prank == this->root) {
+      std::vector<fftw_complex> tmp(this->max_fft_pp * psize);
+      this->fftw_complex_buffer.swap(tmp);
+    }
   }
 }
 
@@ -130,7 +134,8 @@ void DistributedFFTableMesh::assignFFTModes(TwoDVector & wave_numbers_global) {
 
   // adapt for 3D case order modes with respect to their length
   int nb_fft_global = this->getNbGlobalFFT();
-  std::vector<int> mode_assigned(nb_fft_global, this->root); //mode_assinged[job_id] = rank
+  // only the root assigns the modes
+  std::vector<int> mode_assigned(prank == this->root ? nb_fft_global : 0, this->root); //mode_assinged[job_id] = rank
   std::vector<int> nb_modes_p_rank(psize, 0);
 
   if (prank == this->root) {
@@ -184,9 +189,11 @@ void DistributedFFTableMesh::assignFFTModes(TwoDVector & wave_numbers_global) {
   FFTableMesh::resize(nb_fft_local, nb_fft_local_alloc);
 
   // resize the fft modes map
-  this->sort_fft_modes_map.resize(nb_fft_global);
+  // only the root sorts the modes
+  if (prank == this->root)
+    this->sort_fft_modes_map.resize(nb_fft_global);
 
-  
+
 #ifdef UCA_VERBOSE
   if (prank == this->root) {
     std::cout<<"mode assigned [mode -> rank]:"<<std::endl;
@@ -223,9 +230,6 @@ void DistributedFFTableMesh::assignFFTModes(TwoDVector & wave_numbers_global) {
 
   StaticCommunicatorMPI::getInstance()->broadcast(&this->mode_zero_rank,1);
   StaticCommunicatorMPI::getInstance()->broadcast(&this->mode_zero_index,1);
-
-  StaticCommunicatorMPI::getInstance()->broadcast(this->sort_fft_modes_map.data(),
-						  nb_fft_global); 
 
 #ifdef UCA_VERBOSE
   if (prank == this->root) {

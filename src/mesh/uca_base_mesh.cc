@@ -29,16 +29,20 @@
  * along with uguca.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "uca_base_mesh.hh"
+#include "static_communicator_mpi.hh"
 
 __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 BaseMesh::BaseMesh(int dim, int N) :
-  root(0),
-  dim(dim),
-  coords_local(dim,N),
-  nb_nodes_local(N),
-  nb_nodes_local_alloc(N){}
+    root(0),
+    dim(dim),
+    coords_local(dim, 0),
+    nb_nodes_local(0),
+    nb_nodes_local_alloc(0) {
+  int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
+  this->resize(prank == this->root ? N : 0);
+}
 
 /* -------------------------------------------------------------------------- */
 BaseMesh::~BaseMesh() {}
