@@ -39,7 +39,7 @@
 
 using namespace uguca;
 
-int main(){
+int main() {
 
   std::cout << "start test: test_rate_and_state_law" << std::endl;
 
@@ -54,14 +54,15 @@ int main(){
   double tau = 6e6;
   double Vinit = 1.0e-6;
   double theta = Dc / V0 *
-    std::exp((a * std::log(2 * std::sinh(tau / a / std::abs(sigma))) - f0 -
-              a * std::log(Vinit / V0)) / b);
+                 std::exp((a * std::log(2 * std::sinh(tau / a / std::abs(sigma))) - f0 -
+                           a * std::log(Vinit / V0)) /
+                          b);
   Material material(1e9, 0.25, 1000, false);
 
   std::cout << "check constructor" << std::endl;
   RateAndStateLaw law(mesh, a, b, Dc, V0, f0, theta,
                       RateAndStateLaw::EvolutionLaw::AgingLaw, true, 0);
-  UnimatShearInterface interface(mesh, {_x,_y}, material, law);
+  UnimatShearInterface interface(mesh, {_x, _y}, material, law);
   interface.setTimeStep(1e-8);
   interface.getTop().getVelo().setAllValuesTo(Vinit, 0);
   interface.getLoad().setAllValuesTo(tau, 0);
@@ -73,17 +74,17 @@ int main(){
   NodalField & A_tmp = law.getA();
   if (std::abs(A_tmp(0) - a) / a > tol) {
     std::cout << "wrong a: " << A_tmp(0) << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   NodalField & B_tmp = law.getB();
   if (std::abs(B_tmp(0) - b) / b > tol) {
     std::cout << "wrong b: " << B_tmp(0) << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   NodalField & Theta_tmp = law.getTheta();
   if (std::abs(Theta_tmp(0) - theta) / theta > tol) {
     std::cout << "wrong theta: " << Theta_tmp(0) << std::endl;
-    return 1;  // failure
+    return 1; // failure
   }
   std::cout << "data correct -> success" << std::endl;
 
@@ -91,12 +92,12 @@ int main(){
 
   // fill empty cohesion vector for testing
   //NodalField cohesion(mesh, {_x,_y});
-  
+
   law.computeCohesiveForces();
-  NodalField & cohesion =  law.getCohesion();
-  
-  if ((std::abs(cohesion(0,0) - tau) / tau > tol) || (cohesion(0,0) * tau < 0)) {
-    std::cout << "stick failed (" << tau << "): " << cohesion(0,0) << std::endl;
+  NodalField & cohesion = law.getCohesion();
+
+  if ((std::abs(cohesion(0, 0) - tau) / tau > tol) || (cohesion(0, 0) * tau < 0)) {
+    std::cout << "stick failed (" << tau << "): " << cohesion(0, 0) << std::endl;
     return 1; // failure
   }
 

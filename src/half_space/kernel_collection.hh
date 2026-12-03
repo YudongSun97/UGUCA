@@ -58,7 +58,7 @@ public:
   // read precomputed Kernels from files
   // default path is replaced by cmake
   void readPrecomputedKernels(double nu, bool pstress = false,
-			      const std::string & path = global_kernel_path);
+                              const std::string & path = global_kernel_path);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
@@ -75,7 +75,6 @@ private:
   Kernel * H01;
   Kernel * H11;
   Kernel * H22;
-
 };
 
 /* -------------------------------------------------------------------------- */
@@ -84,20 +83,20 @@ private:
 inline Kernel * KernelCollection::get(const Krnl krnl) {
 
   switch (krnl) {
-  case Krnl::H00: {
-    return this->H00;
-  }
-  case Krnl::H01: {
-    return this->H01;
-  }
-  case Krnl::H11: {
-    return this->H11;
-  }
-  case Krnl::H22: {
-    return this->H22;
-  }
-  default:
-    throw std::runtime_error("Unknown kernel");
+    case Krnl::H00: {
+      return this->H00;
+    }
+    case Krnl::H01: {
+      return this->H01;
+    }
+    case Krnl::H11: {
+      return this->H11;
+    }
+    case Krnl::H22: {
+      return this->H22;
+    }
+    default:
+      throw std::runtime_error("Unknown kernel");
   }
 }
 

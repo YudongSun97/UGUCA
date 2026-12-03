@@ -45,9 +45,10 @@ using namespace uguca;
 
 class TestInterfaceLaw : public InterfaceLaw {
 public:
-  TestInterfaceLaw(SimpleMesh & mesh): InterfaceLaw(mesh) {}
+  TestInterfaceLaw(SimpleMesh & mesh) :
+      InterfaceLaw(mesh) {}
   void computeCohesiveForces(
-			     bool = false, unsigned int = 1.) {
+      bool = false, unsigned int = 1.) {
     computeCohesiveForcesCalled = true;
   }
   void registerDumpField(const std::string &) {
@@ -59,15 +60,15 @@ public:
 
 class TestHalfSpace : public HalfSpaceDynamic {
 public:
-  TestHalfSpace(Material & material, SimpleMesh & mesh, int side_factor, SpatialDirectionSet & comp)
-    : HalfSpaceDynamic(material, mesh, side_factor, comp) {}
+  TestHalfSpace(Material & material, SimpleMesh & mesh, int side_factor, SpatialDirectionSet & comp) :
+      HalfSpaceDynamic(material, mesh, side_factor, comp) {}
   void computeDisplacement(bool = false, unsigned int = 1.) {
     computeDisplacementCalled = true;
   }
   void computeStressFourierCoeff(bool = false,
-				 bool = false,
-				 SolverMethod = _dynamic,
-				 unsigned int = 1) {
+                                 bool = false,
+                                 SolverMethod = _dynamic,
+                                 unsigned int = 1) {
     computeStressFourierCoeffCalled = true;
   }
   void computeResidual(NodalField &) {
@@ -110,11 +111,12 @@ public:
 
 class TestInterface : public Interface {
 public:
-  TestInterface(SimpleMesh &mesh, SpatialDirectionSet &comp, InterfaceLaw &law, Material &material)
-    : Interface(mesh, comp, law), top(material, mesh, 1, comp) {
-   half_spaces.push_back(&top);
-   constructed = true;
- }
+  TestInterface(SimpleMesh & mesh, SpatialDirectionSet & comp, InterfaceLaw & law, Material & material) :
+      Interface(mesh, comp, law),
+      top(material, mesh, 1, comp) {
+    half_spaces.push_back(&top);
+    constructed = true;
+  }
   // pure virtual functions
   void closingNormalGapForce(NodalField &, bool = false, unsigned int = 1) {
     throw "TestInterface::closingNormalGapForce() is not implemented.";
@@ -133,17 +135,17 @@ public:
                 const Dumper::Format) {
     initDumpCalled = true;
   }
-  HalfSpace &getTop() { throw "TestInterface::getTop() is not implemented."; }
-  HalfSpace &getBot() { throw "TestInterface::getBot() is not implemented."; }
-  TestHalfSpace &getTestTop() { return this->top; }
+  HalfSpace & getTop() { throw "TestInterface::getTop() is not implemented."; }
+  HalfSpace & getBot() { throw "TestInterface::getBot() is not implemented."; }
+  TestHalfSpace & getTestTop() { return this->top; }
   bool constructed = false;
   bool initDumpCalled = false;
 
- protected:
+protected:
   TestHalfSpace top;
 };
 
-int main(){
+int main() {
 
   std::cout << "start test: test_interface" << std::endl;
 
@@ -157,7 +159,7 @@ int main(){
   double Lz = 0.3;
   int Nz = 2;
   SimpleMesh mesh(Lx, Nx, Lz, Nz);
-  SpatialDirectionSet sds{_x,_y,_z};
+  SpatialDirectionSet sds{_x, _y, _z};
   // --------------------------------------------------------------
   // interface law
   // --------------------------------------------------------------
@@ -177,7 +179,7 @@ int main(){
   TestInterface interface(mesh, sds, law, material);
   if (!interface.constructed) {
     std::cout << "Interface::Interface failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   } else {
     std::cout << "Interface::Interface correct -> success" << std::endl;
   }
@@ -197,7 +199,7 @@ int main(){
   } else {
     std::cout << "Interface::setTimeStep or Interface::getTimeStep failed"
               << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
@@ -210,7 +212,7 @@ int main(){
               << std::endl;
   } else {
     std::cout << "Interface::initPredictorCorrector failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
@@ -239,7 +241,7 @@ int main(){
     law.computeCohesiveForcesCalled = false;
   } else {
     std::cout << "check Interface::init failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
@@ -251,7 +253,7 @@ int main(){
     std::cout << "Interface::registerDumpField correct -> success" << std::endl;
   } else {
     std::cout << "Interface::registerDumpField failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
@@ -261,7 +263,7 @@ int main(){
   interface.initDump("test", "test", Dumper::Format::ASCII);
   if (!interface.initDumpCalled) {
     std::cout << "Interface::initDump failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   } else {
     std::cout << "Interface::initDump correct -> success" << std::endl;
   }
@@ -274,7 +276,7 @@ int main(){
     std::cout << "Interface::getStableTimeStep correct -> success" << std::endl;
   } else {
     std::cout << "Interface::getStableTimeStep failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
@@ -304,21 +306,21 @@ int main(){
     law.computeCohesiveForcesCalled = false;
   } else {
     std::cout << "check Interface::advanceTimeStep failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
   // Check Interface::combineLoadAndCohesion
   // --------------------------------------------------------------
-  NodalField field(mesh, {_x,_y,_z});
-  field.setAllValuesTo(1,0);
-  field.setAllValuesTo(2,1);
-  field.setAllValuesTo(3,2);
+  NodalField field(mesh, {_x, _y, _z});
+  field.setAllValuesTo(1, 0);
+  field.setAllValuesTo(2, 1);
+  field.setAllValuesTo(3, 2);
 
   std::cout << "check Interface::combineLoadAndCohesion" << std::endl;
   for (int i = 0; i < 3; ++i) {
-    interface.getLoad().setAllValuesTo(3,i);
-    interface.getCohesion().setAllValuesTo(42,i);
+    interface.getLoad().setAllValuesTo(3, i);
+    interface.getCohesion().setAllValuesTo(42, i);
   }
   interface.combineLoadAndCohesion(field);
   bool checks_out = true;
@@ -326,7 +328,7 @@ int main(){
   double ref_ans = 3 - 42;
   for (size_t j = 0; j < 3; ++j) {
     for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
-      if (std::abs(field(i,j) - ref_ans) > tol) {
+      if (std::abs(field(i, j) - ref_ans) > tol) {
         checks_out = false;
         break;
       }
@@ -337,7 +339,7 @@ int main(){
               << std::endl;
   } else {
     std::cout << "Interface::combineLoadAndCohesion failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 

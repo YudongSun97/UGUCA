@@ -45,10 +45,9 @@ __BEGIN_UGUCA__
  * 2D
  */
 CustomMesh::CustomMesh(double Lx, int Nx,
-		       std::vector<double> & x_coords) :
-  SimpleMesh(Lx,Nx),
-  max_nodes_pp(-1)
-{
+                       std::vector<double> & x_coords) :
+    SimpleMesh(Lx, Nx),
+    max_nodes_pp(-1) {
   std::vector<double> empty(0);
   this->init(x_coords, empty);
 }
@@ -57,19 +56,18 @@ CustomMesh::CustomMesh(double Lx, int Nx,
  * 3D
  */
 CustomMesh::CustomMesh(double Lx, int Nx,
-		       double Lz, int Nz,
-		       std::vector<double> & x_coords,
-		       std::vector<double> & z_coords) :
-  SimpleMesh(Lx,Nx,Lz,Nz),
-  max_nodes_pp(-1)
-{
+                       double Lz, int Nz,
+                       std::vector<double> & x_coords,
+                       std::vector<double> & z_coords) :
+    SimpleMesh(Lx, Nx, Lz, Nz),
+    max_nodes_pp(-1) {
   this->init(x_coords, z_coords);
 }
 
 /* -------------------------------------------------------------------------- */
 void CustomMesh::init(std::vector<double> & x_coords,
-		      std::vector<double> & z_coords) {
-    
+                      std::vector<double> & z_coords) {
+
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
@@ -84,7 +82,7 @@ void CustomMesh::init(std::vector<double> & x_coords,
 
 /* -------------------------------------------------------------------------- */
 void CustomMesh::forwardFFT(FFTableNodalField & nodal_field) {
-  
+
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
   NodalField tmp;
@@ -94,7 +92,7 @@ void CustomMesh::forwardFFT(FFTableNodalField & nodal_field) {
   }
 
   // loop over all components of the nodal field
-  for (const auto& d : nodal_field.getComponents()) {
+  for (const auto & d : nodal_field.getComponents()) {
     this->gatherAndSortCustomNodes(nodal_field.data(d), this->root);
   }
   SimpleMesh::forwardFFT(nodal_field);
@@ -111,18 +109,18 @@ void CustomMesh::backwardFFT(FFTableNodalField & nodal_field) {
   SimpleMesh::backwardFFT(nodal_field);
 
   // loop over all components of the nodal field
-  for (const auto& d : nodal_field.getComponents()) {
+  for (const auto & d : nodal_field.getComponents()) {
     this->sortAndScatterCustomNodes(nodal_field.data(d), this->root);
   }
 }
 
 /* -------------------------------------------------------------------------- */
 void CustomMesh::initCustomCoords(std::vector<double> & x_coords,
-				  std::vector<double> & z_coords) {
+                                  std::vector<double> & z_coords) {
 
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
-  
+
   if ((z_coords.size() > 0) && (x_coords.size() != z_coords.size()))
     throw std::runtime_error("CustomMesh: provided coords do not match in size\n");
 
@@ -130,58 +128,57 @@ void CustomMesh::initCustomCoords(std::vector<double> & x_coords,
 
   // find max nb nodes per process
   StaticCommunicatorMPI::getInstance()->allReduce(&nb_nodes_local,
-						  &this->max_nodes_pp,
-						  1,
-						  MPI_MAX);
+                                                  &this->max_nodes_pp,
+                                                  1,
+                                                  MPI_MAX);
 
   // fftforward/backward will be done by the first procs in parallel
   int nb_nodes_local_alloc = -1;
   if (prank == this->root) //< this->dim)
-    nb_nodes_local_alloc = this->max_nodes_pp*psize;
+    nb_nodes_local_alloc = this->max_nodes_pp * psize;
   else
     nb_nodes_local_alloc = this->max_nodes_pp;
 
   // resize the local coords
   BaseMesh::resize(nb_nodes_local, nb_nodes_local_alloc);
   // use const cast: not changing length, only content
-  TwoDVector & coords_local = const_cast<TwoDVector&>(this->getLocalCoords());
-  
+  TwoDVector & coords_local = const_cast<TwoDVector &>(this->getLocalCoords());
+
   // copy coordinates
-  for (int n=0; n<nb_nodes_local; ++n){
-    coords_local(n,0) = x_coords[n];
-    coords_local(n,1) = 0.;  // x-z plane is always at y=0
+  for (int n = 0; n < nb_nodes_local; ++n) {
+    coords_local(n, 0) = x_coords[n];
+    coords_local(n, 1) = 0.; // x-z plane is always at y=0
     if (this->dim > 2) {
-      coords_local(n,2) = z_coords[n];
+      coords_local(n, 2) = z_coords[n];
     }
   }
 
   // fill rest with NaN for initSortCustomNodesMap
-  for (int n=nb_nodes_local; n<this->max_nodes_pp; ++n) {
-    for (int d=0; d<this->dim; ++d)
-      coords_local(n,d) = NAN;
+  for (int n = nb_nodes_local; n < this->max_nodes_pp; ++n) {
+    for (int d = 0; d < this->dim; ++d)
+      coords_local(n, d) = NAN;
   }
 }
 
 /* -------------------------------------------------------------------------- */
 struct meshcompare {
   meshcompare(const std::vector<double> & coord_x, std::vector<double> & coord_z) :
-    coord_x(coord_x),
-    coord_z(coord_z)
-  { }
-  
-  bool operator() (int i, int j ) {
+      coord_x(coord_x),
+      coord_z(coord_z) {}
+
+  bool operator()(int i, int j) {
     if (std::isnan(this->coord_x[i]))
       return false;
-    
+
     if (std::isnan(this->coord_x[j]))
       return true;
 
-    if ((float)this->coord_x[i]==(float)this->coord_x[j]) // to avoid problems with numerical error in the mesh
-      return this->coord_z[i]<this->coord_z[j];
+    if ((float)this->coord_x[i] == (float)this->coord_x[j]) // to avoid problems with numerical error in the mesh
+      return this->coord_z[i] < this->coord_z[j];
     else
-      return this->coord_x[i]<this->coord_x[j];
+      return this->coord_x[i] < this->coord_x[j];
   }
-  
+
   const std::vector<double> & coord_x;
   const std::vector<double> & coord_z;
 };
@@ -202,30 +199,30 @@ void CustomMesh::initSortCustomNodesMap() {
   TwoDVector coords_global_tmp(this->dim, prank == this->root ? this->getNbLocalNodesAlloc() : 0);
 
   // gather all local mesh to root
-  for (int d=0; d<this->dim; ++d) {
+  for (int d = 0; d < this->dim; ++d) {
     StaticCommunicatorMPI::getInstance()->gather(coords_global_tmp.data(d).data(),
-						 this->getLocalCoordsData(d),
-						 this->max_nodes_pp,
-						 this->root);
+                                                 this->getLocalCoordsData(d),
+                                                 this->max_nodes_pp,
+                                                 this->root);
   }
-  
+
   if (prank == this->root) {
-    
+
     meshcompare mymeshcompare(coords_global_tmp.data(0),
-			      coords_global_tmp.data(this->dim-1));
-    
+                              coords_global_tmp.data(this->dim - 1));
+
     // argsort by increasing x, z coords
     std::vector<int> sort_map_vec(0);
-    
+
     // init vector with indexes from 0 to max_nb_nodespp*psize
-    for (int i=0; i<this->max_nodes_pp*psize; ++i)
+    for (int i = 0; i < this->max_nodes_pp * psize; ++i)
       sort_map_vec.push_back(i);
-    
+
     // reorder indexes -> argsort
     std::sort(sort_map_vec.begin(), sort_map_vec.end(), mymeshcompare);
-    
+
     // create sorting map
-    for (int i=0; i<this->getNbGlobalNodes(); ++i)
+    for (int i = 0; i < this->getNbGlobalNodes(); ++i)
       this->sort_custom_nodes_map[i] = sort_map_vec[i];
 
     // verify coords
@@ -237,28 +234,29 @@ void CustomMesh::initSortCustomNodesMap() {
 void CustomMesh::checkCustomCoords(TwoDVector & coords_global) {
 
   double dx = this->getDelta(0);
-  double tolerance = dx*1e-6;
+  double tolerance = dx * 1e-6;
 
   TwoDVector coords_global_ref(this->dim, this->getNbGlobalNodes());
   this->initSimpleCoords(coords_global_ref);
-  
+
   // declare arrays and alloc memory
-  TwoDVector coords_global_sorted(this->dim, this->getNbGlobalNodes());;
-  
+  TwoDVector coords_global_sorted(this->dim, this->getNbGlobalNodes());
+  ;
+
   //----------------------------------------------------
   // sort coords using sorting map
 
-  for (int d=0; d<this->dim; ++d)
+  for (int d = 0; d < this->dim; ++d)
     this->sortCustomNodes(coords_global.data(d).data(),
-			  coords_global_sorted.data(d).data(),
-			  this->root);
+                          coords_global_sorted.data(d).data(),
+                          this->root);
 
   // find origin
-  double x0 = coords_global_sorted(0,0);
+  double x0 = coords_global_sorted(0, 0);
   double z0 = 0.;
   if (this->dim == 3)
-    z0 = coords_global_sorted(0,2);
-  std::vector<double> origin = {x0,0,z0};
+    z0 = coords_global_sorted(0, 2);
+  std::vector<double> origin = {x0, 0, z0};
 
   //----------------------------------------------------
   // compare with coords from simple mesh
@@ -266,21 +264,19 @@ void CustomMesh::checkCustomCoords(TwoDVector & coords_global) {
   // compare and raise error is difference exceeds tolerance
   bool test_passed = true;
 
-  for (int n=0; n<this->getNbGlobalNodes(); ++n) {
-    for (int d=0; d<this->dim; d+=2) {
-      double error = std::abs(coords_global_sorted(n,d)
-			      - origin[d]
-			      - coords_global_ref(n,d));
+  for (int n = 0; n < this->getNbGlobalNodes(); ++n) {
+    for (int d = 0; d < this->dim; d += 2) {
+      double error = std::abs(coords_global_sorted(n, d) - origin[d] - coords_global_ref(n, d));
       if (error > tolerance) {
-	test_passed = false;
-	if (d>0)
-	  std::cerr<<n<<" error in custom mesh : is "
-		   <<std::setw(6)<<      coords_global_sorted(n,0) - origin[0]
-		   <<std::setw(6)<<", "<<coords_global_sorted(n,d) - origin[d]
-		   <<" should "
-		   <<std::setw(6)<<      coords_global_ref(n,0)
-		   <<std::setw(6)<<", "<<coords_global_ref(n,d)
-		   <<std::endl;
+        test_passed = false;
+        if (d > 0)
+          std::cerr << n << " error in custom mesh : is "
+                    << std::setw(6) << coords_global_sorted(n, 0) - origin[0]
+                    << std::setw(6) << ", " << coords_global_sorted(n, d) - origin[d]
+                    << " should "
+                    << std::setw(6) << coords_global_ref(n, 0)
+                    << std::setw(6) << ", " << coords_global_ref(n, d)
+                    << std::endl;
       }
     }
   }
@@ -294,10 +290,10 @@ void CustomMesh::checkCustomCoords(TwoDVector & coords_global) {
  * SORT CUSTOM NODES
  * -------------------------------------------------------------------------- */
 template <typename T>
-void CustomMesh::sortCustomNodes(T* un_sorted, T * sorted, int root_rank) {
+void CustomMesh::sortCustomNodes(T * un_sorted, T * sorted, int root_rank) {
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   if (prank == root_rank) {
-    for (int n=0; n<this->getNbGlobalNodes(); ++n) {
+    for (int n = 0; n < this->getNbGlobalNodes(); ++n) {
       sorted[n] = un_sorted[this->sort_custom_nodes_map[n]];
     }
   }
@@ -307,7 +303,7 @@ template <typename T>
 void CustomMesh::unsortCustomNodes(T * sorted, T * un_sorted, int root_rank) {
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
   if (prank == root_rank) {
-    for (int n=0; n<this->getNbGlobalNodes(); ++n) {
+    for (int n = 0; n < this->getNbGlobalNodes(); ++n) {
       un_sorted[this->sort_custom_nodes_map[n]] = sorted[n];
     }
   }
@@ -318,7 +314,7 @@ void CustomMesh::unsortCustomNodes(T * sorted, T * un_sorted, int root_rank) {
  * -------------------------------------------------------------------------- */
 template <typename T>
 void CustomMesh::sortAndScatterCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
-					   int size, int root_rank) {
+                                           int size, int root_rank) {
 
   // the buffers and maps for sorting only exist on the root of the mesh
   if (root_rank != this->root)
@@ -327,20 +323,19 @@ void CustomMesh::sortAndScatterCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
 
   this->unsortCustomNodes(Uglobal, buffer, root_rank);
-  
+
   if (psize > 1) {
     StaticCommunicatorMPI::getInstance()->scatter(buffer, Ulocal,
-						  size, root_rank);
-  }
-  else {
-    for (int n=0; n<this->getNbLocalNodes(); ++n)
+                                                  size, root_rank);
+  } else {
+    for (int n = 0; n < this->getNbLocalNodes(); ++n)
       Ulocal[n] = buffer[n];
   }
 }
 /* -------------------------------------------------------------------------- */
 template <typename T>
 void CustomMesh::gatherAndSortCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
-					  int size, int root_rank) {
+                                          int size, int root_rank) {
 
   // the buffers and maps for sorting only exist on the root of the mesh
   if (root_rank != this->root)
@@ -350,14 +345,13 @@ void CustomMesh::gatherAndSortCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
 
   if (psize > 1) {
     StaticCommunicatorMPI::getInstance()->gather(buffer, Ulocal,
-						 size, root_rank);
+                                                 size, root_rank);
+  } else {
+    for (int n = 0; n < this->getNbLocalNodes(); ++n)
+      buffer[n] = Ulocal[n];
   }
-  else {
-    for (int n=0; n<this->getNbLocalNodes(); ++n)
-      buffer[n]=Ulocal[n];
-  }
-  
-  this->sortCustomNodes(buffer,Uglobal,root_rank);
+
+  this->sortCustomNodes(buffer, Uglobal, root_rank);
 }
 
 /* instead of template specialization there are a lot of functions calling
@@ -365,57 +359,57 @@ void CustomMesh::gatherAndSortCustomNodes(T * Uglobal, T * Ulocal, T * buffer,
  */
 /* -------------------------------------------------------------------------- */
 void CustomMesh::sortAndScatterCustomNodes(int * Uglobal, int * Ulocal,
-					   int root_rank) {
+                                           int root_rank) {
 
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
   // we are allocating and freeing memory here just
   // because this function is used only during initialization
-  int * bufferint = NULL; 
+  int * bufferint = NULL;
 
   if (prank == root_rank)
-    bufferint = new int[this->max_nodes_pp*psize]();
+    bufferint = new int[this->max_nodes_pp * psize]();
 
-  this->sortAndScatterCustomNodes(Uglobal,Ulocal,bufferint,
-				  this->max_nodes_pp,root_rank);
+  this->sortAndScatterCustomNodes(Uglobal, Ulocal, bufferint,
+                                  this->max_nodes_pp, root_rank);
 
-  if (prank==root_rank) delete[] bufferint;
+  if (prank == root_rank) delete[] bufferint;
 }
 
 /* -------------------------------------------------------------------------- */
 void CustomMesh::gatherAndSortCustomNodes(int * Uglobal, int * Ulocal,
-					  int root_rank) {
-  
+                                          int root_rank) {
+
   int psize = StaticCommunicatorMPI::getInstance()->getNbProc();
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
   // we are allocating and freeing memory here just
   // because this function is used only during initialization
-  int * bufferint = NULL; 
+  int * bufferint = NULL;
 
   if (prank == root_rank)
-    bufferint = new int[this->max_nodes_pp*psize]();
+    bufferint = new int[this->max_nodes_pp * psize]();
 
-  this->gatherAndSortCustomNodes(Uglobal,Ulocal,bufferint,
-				 this->max_nodes_pp, root_rank);
+  this->gatherAndSortCustomNodes(Uglobal, Ulocal, bufferint,
+                                 this->max_nodes_pp, root_rank);
 
-  if (prank==root_rank) delete[] bufferint;
+  if (prank == root_rank) delete[] bufferint;
 }
 
 /* -------------------------------------------------------------------------- */
 void CustomMesh::sortAndScatterCustomNodes(double * Uglobal, double * Ulocal,
-					   int root_rank) {
-  this->sortAndScatterCustomNodes(Uglobal,Ulocal,this->double_buffer.data(),
-				  this->max_nodes_pp,root_rank);
+                                           int root_rank) {
+  this->sortAndScatterCustomNodes(Uglobal, Ulocal, this->double_buffer.data(),
+                                  this->max_nodes_pp, root_rank);
 }
 
 /* -------------------------------------------------------------------------- */
 void CustomMesh::gatherAndSortCustomNodes(double * Uglobal, double * Ulocal,
-					  int root_rank) {
+                                          int root_rank) {
 
   this->gatherAndSortCustomNodes(Uglobal, Ulocal, this->double_buffer.data(),
-				 this->max_nodes_pp, root_rank);
+                                 this->max_nodes_pp, root_rank);
 }
 
 __END_UGUCA__

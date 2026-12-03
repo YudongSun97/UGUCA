@@ -41,11 +41,10 @@ void InterfaceLaw::registerDumpField(const std::string & field_name) {
   // registerDumpField went through child-interface, parent-interface, child-interface-law
   // and no one knew this field_name: No more options -> do nothing
   std::cerr << "Do not know dump field with name: " << field_name << std::endl;
-
 }
 
-NodalField &  InterfaceLaw::getCohesion() {
-    return this->interface->getCohesion();
- };
+NodalField & InterfaceLaw::getCohesion() {
+  return this->interface->getCohesion();
+};
 
 __END_UGUCA__

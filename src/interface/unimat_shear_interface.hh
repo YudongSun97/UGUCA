@@ -65,10 +65,10 @@ class UnimatShearInterface : public Interface {
 public:
 
   UnimatShearInterface(FFTableMesh & mesh,
-		       SpatialDirectionSet components,
-		       Material & top_material,
-		       InterfaceLaw & law,
-		       const SolverMethod & method = _adaptive);
+                       SpatialDirectionSet components,
+                       Material & top_material,
+                       InterfaceLaw & law,
+                       const SolverMethod & method = _adaptive);
 
   virtual ~UnimatShearInterface();
 
@@ -79,8 +79,8 @@ public:
 
   // compute force needed to close normal gap
   virtual void closingNormalGapForce(NodalField & close_force,
-				     bool predicting = false,
-				     unsigned int ts_factor = 1.);
+                                     bool predicting = false,
+                                     unsigned int ts_factor = 1.);
 
   // compute force needed to maintain current shear gap
   virtual void maintainShearGapForce(NodalField & maintain_force);
@@ -105,7 +105,7 @@ public:
   virtual HalfSpace & getBot() {
 #ifdef UCA_VERBOSE
     std::cout << "Warning: UnimatShearInterface::getBot() returns the same "
-	      << "HalfSpace as UnimatShearInterface::getTop()" << std::endl;
+              << "HalfSpace as UnimatShearInterface::getTop()" << std::endl;
 #endif /* UCA_VERBOSE */
     return *(this->top);
   }

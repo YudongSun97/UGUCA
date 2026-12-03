@@ -15,26 +15,33 @@ dump_int = 1e-2
 
 # argument processing (same flags as TPV3.cc)
 parser = argparse.ArgumentParser()
-parser.add_argument('-N', dest='nb_nodes_x', type=int, default=1024,
-                    help='number of elements power of 2')
-parser.add_argument('-D', dest='duration', type=float, default=12.,
-                    help='duration')
-parser.add_argument('-T', dest='nb_time_steps', type=float, default=0,
-                    help='number of timesteps')
-parser.add_argument('-t', dest='s_dump', type=int, default=0,
-                    help='number of timesteps between dump')
-parser.add_argument('-x', dest='domain_factor_x', type=float, default=2.0,
-                    help='factor of arrest region')
-parser.add_argument('-z', dest='domain_factor_z', type=float, default=3.0,
-                    help='factor of arrest region')
-parser.add_argument('-f', dest='time_step_factor', type=float, default=0.35,
-                    help='time step factor')
-parser.add_argument('-p', dest='nb_pc', type=int, default=1,
-                    help='number of predictor corrector steps >=0')
-parser.add_argument('-u', dest='is_unimat_interface', action='store_true',
-                    help='use unimaterial interface (default bimaterial interface with same materials)')
-parser.add_argument('-r', dest='no_residual', action='store_true',
-                    help='remove residual friction')
+parser.add_argument(
+    '-N', dest='nb_nodes_x', type=int, default=1024, help='number of elements power of 2'
+)
+parser.add_argument('-D', dest='duration', type=float, default=12.0, help='duration')
+parser.add_argument('-T', dest='nb_time_steps', type=float, default=0, help='number of timesteps')
+parser.add_argument(
+    '-t', dest='s_dump', type=int, default=0, help='number of timesteps between dump'
+)
+parser.add_argument(
+    '-x', dest='domain_factor_x', type=float, default=2.0, help='factor of arrest region'
+)
+parser.add_argument(
+    '-z', dest='domain_factor_z', type=float, default=3.0, help='factor of arrest region'
+)
+parser.add_argument(
+    '-f', dest='time_step_factor', type=float, default=0.35, help='time step factor'
+)
+parser.add_argument(
+    '-p', dest='nb_pc', type=int, default=1, help='number of predictor corrector steps >=0'
+)
+parser.add_argument(
+    '-u',
+    dest='is_unimat_interface',
+    action='store_true',
+    help='use unimaterial interface (default bimaterial interface with same materials)',
+)
+parser.add_argument('-r', dest='no_residual', action='store_true', help='remove residual friction')
 args = parser.parse_args()
 
 nb_nodes_x = args.nb_nodes_x
@@ -75,8 +82,7 @@ if args.no_residual:
 Gc = 0.5 * (tau_c - tau_r) * dc
 
 # mesh
-mesh = ug.mesh.SimpleMesh(Lx=length_x, Nx=nb_nodes_x,
-                          Lz=length_z, Nz=nb_nodes_z)
+mesh = ug.mesh.SimpleMesh(Lx=length_x, Nx=nb_nodes_x, Lz=length_z, Nz=nb_nodes_z)
 
 # constitutive interface law
 law = ug.interface.LinearShearCohesiveLaw(mesh, Gc, tau_c, tau_r)
@@ -95,8 +101,7 @@ top_mat = ug.half_space.Material(E, nu, rho)
 top_mat.readPrecomputedKernels()
 bot_mat = ug.half_space.Material(E, nu, rho)
 bot_mat.readPrecomputedKernels()
-if (abs(top_mat.getCp() - Cp) > 1e-15 * Cp or
-        abs(top_mat.getCs() - Cs) > 1e-15 * Cs):
+if abs(top_mat.getCp() - Cp) > 1e-15 * Cp or abs(top_mat.getCs() - Cs) > 1e-15 * Cs:
     sys.exit(-1)
 
 # weak interface
@@ -113,8 +118,8 @@ interface.setTimeStep(time_step)
 
 # external loading
 interface.getLoad().setAllValuesTo(shear_load, 0)
-interface.getLoad().setAllValuesTo(0., 1)
-interface.getLoad().setAllValuesTo(0., 2)
+interface.getLoad().setAllValuesTo(0.0, 1)
+interface.getLoad().setAllValuesTo(0.0, 2)
 
 interface.init()
 
@@ -145,11 +150,13 @@ Gamma_c[outside] = 1e24 * Gc
 tauc[outside] = 1e24 * tau_c
 
 # dumping
-bname = (f"TPV3_N{nb_nodes_x}"
-         f"_fx{int(domain_factor_x)}.{int(math.fmod(domain_factor_x, 1) * 100)}"
-         f"_fz{int(domain_factor_z)}.{int(math.fmod(domain_factor_z, 1) * 100)}"
-         f"_tf0.{int(time_step_factor * 100) // 10}{int(time_step_factor * 100) % 10}"
-         f"_pc{nb_pc}")
+bname = (
+    f"TPV3_N{nb_nodes_x}"
+    f"_fx{int(domain_factor_x)}.{int(math.fmod(domain_factor_x, 1) * 100)}"
+    f"_fz{int(domain_factor_z)}.{int(math.fmod(domain_factor_z, 1) * 100)}"
+    f"_tf0.{int(time_step_factor * 100) // 10}{int(time_step_factor * 100) % 10}"
+    f"_pc{nb_pc}"
+)
 if args.is_unimat_interface:
     bname += "_unimat"
 if args.no_residual:

@@ -39,17 +39,18 @@ __BEGIN_UGUCA__
 
 class TwoDVector {
 public:
-  TwoDVector(int dim, int N) : storage(dim,std::vector<double>(N)) {}
+  TwoDVector(int dim, int N) :
+      storage(dim, std::vector<double>(N)) {}
 
   void resize(int N) {
-    for (auto& vec : this->storage)
+    for (auto & vec : this->storage)
       vec.resize(N);
   }
-  
+
   inline double & operator()(int n, int d) { return this->storage[d][n]; }
   inline double operator()(int n, int d) const { return this->storage[d][n]; }
   inline std::vector<double> & data(int d) { return this->storage[d]; }
-  inline std::vector<std::vector<double>> & getStorage() {return this->storage; }
+  inline std::vector<std::vector<double>> & getStorage() { return this->storage; }
 private:
   std::vector<std::vector<double>> storage;
 private:
@@ -70,8 +71,8 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   // resize coordinates
-  virtual void resize(int nb_nodes, int alloc=-1);
-  
+  virtual void resize(int nb_nodes, int alloc = -1);
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -87,7 +88,7 @@ public:
 
   // access to coordinates
   //const TwoDVector & getLocalCoords() const { return this->coords_local; }
-  
+
   TwoDVector & getLocalCoords() { return this->coords_local; }
 
   // inheritate mesh needs to know if it is parallel or not
@@ -105,7 +106,7 @@ protected:
 protected:
   // root rank for parallel
   int root;
-  
+
   // spatial dimension: either 2 or 3
   int dim;
 
@@ -117,7 +118,6 @@ private:
   // discretization: local
   int nb_nodes_local;
   int nb_nodes_local_alloc;
-
 };
 
 __END_UGUCA__

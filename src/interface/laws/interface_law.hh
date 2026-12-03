@@ -43,24 +43,24 @@ __BEGIN_UGUCA__
 class Interface; // <--- don't know if this works --------------------------
 class NodalField;
 
-class InterfaceLaw
-{
+class InterfaceLaw {
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  InterfaceLaw(BaseMesh &mesh, const std::string &name = "law")
-      : name(name), mesh(mesh){};
-  virtual ~InterfaceLaw(){};
+  InterfaceLaw(BaseMesh & mesh, const std::string & name = "law") :
+      name(name),
+      mesh(mesh) {};
+  virtual ~InterfaceLaw() {};
 
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
-  virtual void computeCohesiveForces([[gnu::unused]] bool predicting = false, [[gnu::unused]]  unsigned int ts_factor = 1.) =0;
+  virtual void computeCohesiveForces([[gnu::unused]] bool predicting = false, [[gnu::unused]] unsigned int ts_factor = 1.) = 0;
 
   // dumper function
-  virtual void registerDumpField(const std::string &field_name);
+  virtual void registerDumpField(const std::string & field_name);
 
   // restart
   virtual void registerToRestart(Restart &) {};
@@ -69,30 +69,27 @@ public:
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  virtual void setInterface(Interface *interface)
-  {
+  virtual void setInterface(Interface * interface) {
     this->interface = interface;
   };
 
-  BaseMesh &getMesh()
-  {
+  BaseMesh & getMesh() {
     return this->mesh;
   };
 
-  Interface *getInterface()
-  {
+  Interface * getInterface() {
     return this->interface;
   };
 
-  NodalField &getCohesion();
+  NodalField & getCohesion();
 
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
   std::string name;
-  BaseMesh &mesh;
-  Interface *interface;
+  BaseMesh & mesh;
+  Interface * interface;
 };
 
 __END_UGUCA__

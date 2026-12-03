@@ -42,7 +42,7 @@
 
 using namespace uguca;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char * argv[]) {
 
   // communicator for parallel simulation
   StaticCommunicatorMPI * comm = StaticCommunicatorMPI::getInstance();
@@ -50,14 +50,13 @@ int main(int argc, char *argv[]) {
 
   // get input file name
   std::string fname;
-  if(argc<2) {
-    if (world_rank==0) {
+  if (argc < 2) {
+    if (world_rank == 0) {
       std::cerr << "Not enough arguments:"
-		<< " ./fracture_3d_custom_example <input_file>" << std::endl;
+                << " ./fracture_3d_custom_example <input_file>" << std::endl;
     }
     return 1;
-  }
-  else {
+  } else {
     fname = argv[1];
   }
 
@@ -66,8 +65,8 @@ int main(int argc, char *argv[]) {
   data.readInputFile(fname);
 
   // mesh
-  double x_length   = data.get<double>("x_length");
-  double z_length   = data.get<double>("z_length");
+  double x_length = data.get<double>("x_length");
+  double z_length = data.get<double>("z_length");
   int nb_x_elements = data.get<int>("nb_x_elements");
   int nb_z_elements = data.get<int>("nb_z_elements");
 
@@ -85,30 +84,30 @@ int main(int argc, char *argv[]) {
     z_coords.push_back((ij % nb_z_elements) * dz);
   }
   CustomMesh mesh(x_length, nb_x_elements,
-		  z_length, nb_z_elements,
-		  x_coords, z_coords);
+                  z_length, nb_z_elements,
+                  x_coords, z_coords);
 
   // constitutive interface law
   BarrasLaw law(mesh,
-		data.get<double>("tauc","cohesion"),
-		data.get<double>("dc","cohesion"));
+                data.get<double>("tauc", "cohesion"),
+                data.get<double>("dc", "cohesion"));
 
   // materials
-  Material top_mat = Material(data.get<double>("E","top"),
-			      data.get<double>("nu","top"),
-			      data.get<double>("rho","top"));
+  Material top_mat = Material(data.get<double>("E", "top"),
+                              data.get<double>("nu", "top"),
+                              data.get<double>("rho", "top"));
   top_mat.readPrecomputedKernels();
 
   // interface
-  DefRigInterface interface(mesh, {_x,_y,_z}, top_mat, law);
+  DefRigInterface interface(mesh, {_x, _y, _z}, top_mat, law);
 
   // external loading
-  interface.getLoad().setAllValuesTo(data.get<double>("normal_load"),1);
+  interface.getLoad().setAllValuesTo(data.get<double>("normal_load"), 1);
 
   // time step
   double duration = data.get<double>("duration");
   double time_step = data.get<double>("tsf") * interface.getStableTimeStep();
-  int nb_time_steps = duration/time_step;
+  int nb_time_steps = duration / time_step;
   interface.setTimeStep(time_step);
 
   // initialization
@@ -118,20 +117,20 @@ int main(int argc, char *argv[]) {
   const TwoDVector & coords = mesh.getLocalCoords();
   NodalField & tau_max = law.getTauMax();
   double a0 = data.get<double>("a0");
-  for (int i=0;i<mesh.getNbLocalNodes(); ++i)
-    if ((std::abs(coords(i,0) - x_length/2.) < a0/2.) &&
-	(std::abs(coords(i,2) - z_length/2.) < a0/2.))
+  for (int i = 0; i < mesh.getNbLocalNodes(); ++i)
+    if ((std::abs(coords(i, 0) - x_length / 2.) < a0 / 2.) &&
+        (std::abs(coords(i, 2) - z_length / 2.) < a0 / 2.))
       tau_max(i) = 0.;
 
   // dumping
-  interface.initDump("fracture_3d_custom_example",".");
+  interface.initDump("fracture_3d_custom_example", ".");
   interface.registerDumpFields(data.get<std::string>("dump_fields"));
-  interface.dump(0,0);
-  unsigned int dump_int = std::max(1, nb_time_steps/data.get<int>("nb_dumps"));
+  interface.dump(0, 0);
+  unsigned int dump_int = std::max(1, nb_time_steps / data.get<int>("nb_dumps"));
 
   // time stepping
-  for (int s=1; s<=nb_time_steps; ++s) {
-    if (world_rank==0) {
+  for (int s = 1; s <= nb_time_steps; ++s) {
+    if (world_rank == 0) {
       std::cout << "s=" << s << "/" << nb_time_steps << "\r";
       std::cout.flush();
     }
@@ -141,7 +140,7 @@ int main(int argc, char *argv[]) {
 
     // dump
     if (s % dump_int == 0)
-      interface.dump(s,s*time_step);
+      interface.dump(s, s * time_step);
   }
 
   comm->finalize();

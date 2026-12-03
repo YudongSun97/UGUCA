@@ -35,14 +35,13 @@ __BEGIN_UGUCA__
 
 /*-------------------------------------------------------------------------- */
 UnimatShearInterface::UnimatShearInterface(FFTableMesh & mesh,
-					   SpatialDirectionSet components,
-					   Material & top_material,
-					   InterfaceLaw & law,
-					   const SolverMethod & method) :
-  Interface(mesh, components, law)
-{
-  this->top = HalfSpace::newHalfSpace(top_material, mesh, 1, components, this->name+"_top", method);
-  
+                                           SpatialDirectionSet components,
+                                           Material & top_material,
+                                           InterfaceLaw & law,
+                                           const SolverMethod & method) :
+    Interface(mesh, components, law) {
+  this->top = HalfSpace::newHalfSpace(top_material, mesh, 1, components, this->name + "_top", method);
+
   this->half_spaces.resize(1);
   this->half_spaces[0] = this->top;
 }
@@ -54,8 +53,8 @@ UnimatShearInterface::~UnimatShearInterface() {
 
 /* -------------------------------------------------------------------------- */
 void UnimatShearInterface::closingNormalGapForce(NodalField & close_force,
-						 bool predicting,
-						 unsigned int ts_factor) {
+                                                 bool predicting,
+                                                 unsigned int ts_factor) {
 
   // check if the normal direction exists (it doesn't for antiplane)
   if (!close_force.getComponents().count(_y)) {
@@ -76,10 +75,10 @@ void UnimatShearInterface::closingNormalGapForce(NodalField & close_force,
   double * t0_1 = this->load.data(1);
   double * cf = close_force.data(1);
 
-  for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
-    double u_1_gap = 0.0 * u_1_t[n];           // for readability
-    double du_1_t =  t0_1[n] + 0.0 * f_1_t[n]; // for readability
-    cf[n] = 0.5 * u_1_gap / fact_t +  du_1_t;
+  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
+    double u_1_gap = 0.0 * u_1_t[n];          // for readability
+    double du_1_t = t0_1[n] + 0.0 * f_1_t[n]; // for readability
+    cf[n] = 0.5 * u_1_gap / fact_t + du_1_t;
   }
 }
 
@@ -89,14 +88,14 @@ void UnimatShearInterface::maintainShearGapForce(NodalField & maintain_force) {
   // only in the shear and anti-shear direction
   SpatialDirectionSet comps = maintain_force.getComponents();
   comps.erase(_y);
-  for (const auto& d : comps) {
+  for (const auto & d : comps) {
 
     // accessors
-    double *f_t = this->top->getInternal().data(d);
-    double *t0 = this->load.data(d);
-    double *mf = maintain_force.data(d);
+    double * f_t = this->top->getInternal().data(d);
+    double * t0 = this->load.data(d);
+    double * mf = maintain_force.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       mf[n] = t0[n] + f_t[n];
     }
   }
@@ -104,14 +103,14 @@ void UnimatShearInterface::maintainShearGapForce(NodalField & maintain_force) {
 
 /* -------------------------------------------------------------------------- */
 void UnimatShearInterface::computeGap(NodalField & gap,
-				      bool predicting) {
+                                      bool predicting) {
 
-  for (const auto& d : gap.getComponents()) {
+  for (const auto & d : gap.getComponents()) {
 
     double * top_disp = this->top->getDisp(predicting).data(d);
     double * gap_p = gap.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       gap_p[n] = 2 * top_disp[n];
     }
   }
@@ -119,9 +118,9 @@ void UnimatShearInterface::computeGap(NodalField & gap,
 
 /* -------------------------------------------------------------------------- */
 void UnimatShearInterface::computeGapVelocity(NodalField & gap_velo,
-					      bool predicting) {
+                                              bool predicting) {
 
-  for (const auto& d : gap_velo.getComponents()) {
+  for (const auto & d : gap_velo.getComponents()) {
 
     double * top_velo_p = this->top->getVelo(predicting).data(d);
     double * gap_velo_p = gap_velo.data(d);
@@ -140,8 +139,8 @@ void UnimatShearInterface::registerDumpField(const std::string & field_name) {
   if (field_name.rfind("top", 0) == 0) {
     // cut away "top_" from field_name and give interface as dumper
     registered = this->top->registerDumpFieldToDumper(field_name.substr(4),
-						      field_name,
-						      this);
+                                                      field_name,
+                                                      this);
   }
 
   if (!registered)

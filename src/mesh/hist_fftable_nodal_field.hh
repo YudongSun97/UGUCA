@@ -56,12 +56,12 @@ protected:
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  HistFFTableNodalField(const std::string & name = "unnamed")
-    : FFTableNodalField(name) {}
+  HistFFTableNodalField(const std::string & name = "unnamed") :
+      FFTableNodalField(name) {}
 
   HistFFTableNodalField(FFTableMesh & mesh,
-			SpatialDirectionSet components = {0},
-			const std::string & name = "unnamed");
+                        SpatialDirectionSet components = {0},
+                        const std::string & name = "unnamed");
 
   virtual ~HistFFTableNodalField() {}
 
@@ -79,7 +79,7 @@ public:
   // add current value of a different vector to history
   // (needed when predicting)
   void addCurrentValueToHistory(FFTableNodalField & other,
-				unsigned int add_count = 1);
+                                unsigned int add_count = 1);
 
   // change current value to history (for all modes and dimensions)
   void changeCurrentValueOfHistory(unsigned int change_count = 1);
@@ -90,25 +90,25 @@ public:
   // fills history with current value of different vector
   // (needed when predicting)
   void fillHistoryWithCurrentValue(FFTableNodalField & other);
-  
+
   // extend the history to at least this size
   void extendHistory(unsigned int size);
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
   // get ModalLimitedHistory of frequency domain in direction d
-  inline const ModalLimitedHistory & hist(int f, int d=0) const;
-  inline ModalLimitedHistory & hist(int f, int d=0);
-  
+  inline const ModalLimitedHistory & hist(int f, int d = 0) const;
+  inline ModalLimitedHistory & hist(int f, int d = 0);
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
   // start indices for each component
   std::vector<int> hist_start;
-  
+
   // past values of field in frequency domain
   // each LimitedHistory is for a given dimension d and wave number q
   LHVector hist_storage;
@@ -118,17 +118,14 @@ protected:
 /* inline functions                                                           */
 /* -------------------------------------------------------------------------- */
 inline const ModalLimitedHistory & HistFFTableNodalField::hist(int f, int d) const {
-  return this->hist(f,d);
+  return this->hist(f, d);
 }
 
 inline ModalLimitedHistory & HistFFTableNodalField::hist(int f, int d) {
-  if (!this->components.count(d)) 
-    throw std::runtime_error("HistFFTableNodalField "
-			     +this->name
-			     +" has no component "
-			     +std::to_string(d)+"\n");
+  if (!this->components.count(d))
+    throw std::runtime_error("HistFFTableNodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   // needs to be structured as fd_storage
-  return this->hist_storage[this->hist_start[d]+f]; 
+  return this->hist_storage[this->hist_start[d] + f];
 }
 
 __END_UGUCA__

@@ -45,10 +45,10 @@ class DefRigInterface : public Interface {
 public:
 
   DefRigInterface(FFTableMesh & mesh,
-		  SpatialDirectionSet components,
-		  Material & top_material,
-		  InterfaceLaw & law,
-		  const SolverMethod & method = _adaptive);
+                  SpatialDirectionSet components,
+                  Material & top_material,
+                  InterfaceLaw & law,
+                  const SolverMethod & method = _adaptive);
 
   virtual ~DefRigInterface();
 
@@ -59,8 +59,8 @@ public:
 
   // compute force needed to close normal gap
   virtual void closingNormalGapForce(NodalField & close_force,
-				     bool predicting = false,
-				     unsigned int ts_factor = 1.);
+                                     bool predicting = false,
+                                     unsigned int ts_factor = 1.);
 
   // compute force needed to maintain current shear gap
   virtual void maintainShearGapForce(NodalField & maintain_force);
@@ -70,7 +70,7 @@ public:
 
   // compute gap relative velocity
   virtual void computeGapVelocity(NodalField & gap_velo,
-				  bool predicting = false);
+                                  bool predicting = false);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
@@ -89,7 +89,7 @@ public:
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
-  
+
   // half spaces
   HalfSpace * top;
 

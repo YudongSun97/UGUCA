@@ -43,7 +43,7 @@ class Material {
   /* ------------------------------------------------------------------------ */
 public:
 
-  Material(double E, double nu, double rho, bool pstress=false);
+  Material(double E, double nu, double rho, bool pstress = false);
   virtual ~Material() {};
 
   /* ------------------------------------------------------------------------ */
@@ -80,7 +80,7 @@ public:
 
   // access kernels
   Kernel * getKernel(Krnl krnl) { return this->kernels.get(krnl); }
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */

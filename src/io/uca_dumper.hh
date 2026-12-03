@@ -52,21 +52,21 @@ public:
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
-  virtual void initDump(const std::string &bname,
-			const std::string &path,
+  virtual void initDump(const std::string & bname,
+                        const std::string & path,
                         const Format format = Format::ASCII);
 
   void registerIO(const std::string & field_name,
-		  NodalField & nodal_field);
+                  NodalField & nodal_field);
 
   void dump(unsigned long long step, double time);
 
   // specific for dumper
   virtual void registerDumpField(const std::string & field_name) = 0;
   void registerDumpFields(const std::string & field_names,
-			  char delim = ',');
-  
- protected:
+                          char delim = ',');
+
+protected:
   virtual void setBaseName(const std::string & bname);
 
   void setCoords(std::ofstream * cfile);
@@ -79,15 +79,15 @@ protected:
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  
- /* ------------------------------------------------------------------------ */
- /* Class Members                                                            */
- /* ------------------------------------------------------------------------ */
+
+  /* ------------------------------------------------------------------------ */
+  /* Class Members                                                            */
+  /* ------------------------------------------------------------------------ */
 protected:
   BaseMesh & mesh;
 
   bool parallel_dump = false;
-  
+
 private:
   // information based on base_name
   std::string info_file_name;

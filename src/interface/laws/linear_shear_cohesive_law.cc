@@ -37,15 +37,15 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 
-LinearShearCohesiveLaw::LinearShearCohesiveLaw(BaseMesh &mesh,
+LinearShearCohesiveLaw::LinearShearCohesiveLaw(BaseMesh & mesh,
                                                double Gc_default,
                                                double tau_c_default,
                                                double tau_r_default,
-                                               const std::string &name) : InterfaceLaw(mesh, name),
-                                                                          G_c(mesh),
-                                                                          tau_c(mesh),
-                                                                          tau_r(mesh)
-{
+                                               const std::string & name) :
+    InterfaceLaw(mesh, name),
+    G_c(mesh),
+    tau_c(mesh),
+    tau_r(mesh) {
   this->G_c.setAllValuesTo(Gc_default);
   this->G_c.setName(name + "_G_c");
 
@@ -57,9 +57,8 @@ LinearShearCohesiveLaw::LinearShearCohesiveLaw(BaseMesh &mesh,
 }
 
 /* -------------------------------------------------------------------------- */
-void LinearShearCohesiveLaw::computeCohesiveForces(bool predicting, unsigned int ts_factor)
-{
-  NodalField &cohesion = this->interface->getCohesion();
+void LinearShearCohesiveLaw::computeCohesiveForces(bool predicting, unsigned int ts_factor) {
+  NodalField & cohesion = this->interface->getCohesion();
 
   // find forces needed to close normal gap
   this->interface->closingNormalGapForce(cohesion, predicting, ts_factor);
@@ -84,8 +83,7 @@ void LinearShearCohesiveLaw::computeCohesiveForces(bool predicting, unsigned int
 
   // coh1 > 0 is a adhesive force
   // coh1 < 0 is a contact pressure
-  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n)
-  {
+  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
 
     // avoid penetration "at any cost"
     // apply no normal cohesive force
@@ -101,8 +99,7 @@ void LinearShearCohesiveLaw::computeCohesiveForces(bool predicting, unsigned int
   }
 
   // only in shear direction
-  for (const auto &d : cohesion.getComponents())
-  {
+  for (const auto & d : cohesion.getComponents()) {
     if (d == 1) // ignore normal direction
       continue;
     cohesion.multiplyByScalarField(alpha, d);
@@ -110,40 +107,34 @@ void LinearShearCohesiveLaw::computeCohesiveForces(bool predicting, unsigned int
 }
 
 /* -------------------------------------------------------------------------- */
-void LinearShearCohesiveLaw::registerDumpField(const std::string &field_name)
-{
+void LinearShearCohesiveLaw::registerDumpField(const std::string & field_name) {
 
   // G_c
-  if (field_name == "G_c")
-  {
+  if (field_name == "G_c") {
     this->interface->registerIO(field_name,
                                 this->G_c);
   }
 
   // tau_c
-  else if (field_name == "tau_c")
-  {
+  else if (field_name == "tau_c") {
     this->interface->registerIO(field_name,
                                 this->tau_c);
   }
 
   // tau_r
-  else if (field_name == "tau_r")
-  {
+  else if (field_name == "tau_r") {
     this->interface->registerIO(field_name,
                                 this->tau_r);
   }
 
   // do not know this field
-  else
-  {
+  else {
     InterfaceLaw::registerDumpField(field_name);
   }
 }
 
 /* -------------------------------------------------------------------------- */
-void LinearShearCohesiveLaw::registerToRestart(Restart &restart)
-{
+void LinearShearCohesiveLaw::registerToRestart(Restart & restart) {
 
   restart.registerIO(this->G_c);
   restart.registerIO(this->tau_c);

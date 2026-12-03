@@ -32,13 +32,13 @@
 #include "precomputed_kernel.hh"
 
 #include <cmath>
-#include <iomanip> // for std::setprecision
-#include <limits> // for std::numeric_limits<>
+#include <iomanip>   // for std::setprecision
+#include <limits>    // for std::numeric_limits<>
 #include <stdexcept> // for std::runtime_error
 
 using namespace uguca;
 
-int main(){
+int main() {
 
   std::cout << "start test: test_precomputed_kernel" << std::endl;
 
@@ -52,10 +52,10 @@ int main(){
   unsigned int kernel_length = 2001;
   double kernel_dt = 0.05;
   int nb_kernel_value = 4;
-  double kernel_values[] = { 1.23205203845265,
-			     1.23085853340430,
-			     1.22728287570183,
-			     1.22133966063049 };
+  double kernel_values[] = {1.23205203845265,
+                            1.23085853340430,
+                            1.22728287570183,
+                            1.22133966063049};
   // --------------------------------------------------------------
 
   // test that it fails if files does not exist
@@ -64,8 +64,7 @@ int main(){
   try {
     PrecomputedKernel pk1("non-existing-kernel-file.txt");
     caught_exception = false;
-  }
-  catch (std::runtime_error &e) {
+  } catch (std::runtime_error & e) {
     std::cout << "caught exception -> success" << std::endl;
   }
   if (!caught_exception) {
@@ -76,7 +75,7 @@ int main(){
   // test reading file
   std::cout << "check reading kernel file" << std::endl;
   PrecomputedKernel pk2(kernel_fname);
-  std::cout << "read without exception -> success" << std:: endl;
+  std::cout << "read without exception -> success" << std::endl;
 
   // test content of read information: length
   std::cout << "check length of kernel" << std::endl;
@@ -92,8 +91,8 @@ int main(){
   found = pk2.getDt();
   rel_error = std::abs(found - expected) / expected;
   std::cout << std::setprecision(6)
-	    << "expected: " << expected
-	    << " found: " << found << std::endl;
+            << "expected: " << expected
+            << " found: " << found << std::endl;
   if (rel_error > 1e-6) {
     std::cout << "failed" << std::endl;
     return 1; // failure
@@ -103,11 +102,11 @@ int main(){
   // test content of read information: values
   std::cout << "check kernel values" << std::endl;
   std::vector<double> & values = pk2.getValues();
-  for (int i=0; i<nb_kernel_value; i++) {
+  for (int i = 0; i < nb_kernel_value; i++) {
     rel_error = std::abs(values[i] - kernel_values[i]) / kernel_values[i];
     std::cout << std::setprecision(6)
-	      << "expect: " << kernel_values[i]
-	      << " found: " << values[i] << std::endl;
+              << "expect: " << kernel_values[i]
+              << " found: " << values[i] << std::endl;
     if (rel_error > 1e-6) {
       std::cout << "failed" << std::endl;
       return 1; // failure

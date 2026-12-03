@@ -59,32 +59,32 @@ public:
   // at the current value of the history (add_count many times)
   inline void addCurrentValue(fftw_complex value);
   inline void addCurrentValue(fftw_complex value, unsigned int add_count);
-  
+
   // change the current value in the history
   inline void changeCurrentValue(fftw_complex value);
   inline void changeValueAtIndex(fftw_complex value, unsigned int index);
-  
+
   // fill entire History up to full length with this value
   inline void fillHistory(fftw_complex value);
 
   // increase size to this (keep same if this is smaller than actual size)
   void extend(unsigned int new_size);
-  
+
   // get history value at index with index=0 : now
   inline std::complex<double> at(unsigned int index) const;
 
   // resize both internal vectors to new size
   void resize(unsigned int new_size);
-  
+
   // register preintegrated kernel
   //void registerKernel(std::shared_ptr<PreintKernel> pi_kernel);
 
 private:
   // needed because two internal vectors and index can't be updated both times
   void resize(std::vector<double> & vec,
-	      unsigned int new_size,
-	      bool update_index);
-  
+              unsigned int new_size,
+              bool update_index);
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -92,9 +92,9 @@ public:
   unsigned int getSize() const { return this->values_real.size(); };
   unsigned int getNbHistoryPoints() const {
     return std::min(this->nb_history_points,
-		    this->values_real.size());
+                    this->values_real.size());
   };
-  unsigned int getIndexNow() const {return this->index_now; }
+  unsigned int getIndexNow() const { return this->index_now; }
   const double * real() const { return this->values_real.data(); }
   const double * imag() const { return this->values_imag.data(); }
 
@@ -122,7 +122,7 @@ inline void ModalLimitedHistory::addCurrentValue(fftw_complex value) {
   // no history is kept
   if (this->getSize() == 0)
     return;
-  
+
   if (this->index_now == 0)
     this->index_now = this->values_real.size();
 
@@ -130,15 +130,15 @@ inline void ModalLimitedHistory::addCurrentValue(fftw_complex value) {
 
   this->values_real[this->index_now] = value[0];
   this->values_imag[this->index_now] = value[1];
-  
+
   // increase the counter of history points
   this->nb_history_points = std::min(this->nb_history_points + 1,
-				     this->values_real.size());
+                                     this->values_real.size());
 }
 
 /* -------------------------------------------------------------------------- */
 inline void ModalLimitedHistory::addCurrentValue(fftw_complex value,
-						 unsigned int add_count) {
+                                                 unsigned int add_count) {
   for (unsigned int _ = 0; _ < add_count; ++_)
     this->addCurrentValue(value);
 }
@@ -150,7 +150,7 @@ inline void ModalLimitedHistory::changeCurrentValue(fftw_complex value) {
 
 /* -------------------------------------------------------------------------- */
 inline void ModalLimitedHistory::changeValueAtIndex(fftw_complex value,
-						    unsigned int index) {
+                                                    unsigned int index) {
   if (index >= this->getSize()) {
     std::cerr << "try to change history value beyond existence" << std::endl;
     throw index;

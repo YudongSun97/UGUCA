@@ -46,7 +46,7 @@ public:
 
   SimpleMesh(double Lx, int Nx);
   SimpleMesh(double Lx, int Nx,
-	     double Lz, int Nz);
+             double Lz, int Nz);
 
   virtual ~SimpleMesh();
 
@@ -55,10 +55,10 @@ public:
   /* ------------------------------------------------------------------------ */
 private:
   void init();
-  
+
 protected:
   void initSimpleCoords(TwoDVector & coords);
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -68,8 +68,6 @@ public:
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
-
-
 };
 
 __END_UGUCA__

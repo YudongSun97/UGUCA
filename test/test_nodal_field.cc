@@ -37,16 +37,16 @@
 
 using namespace uguca;
 
-int main(){
+int main() {
   std::cout << "start test: nodal_field" << std::endl;
 
   int dim = 2;
   int sz = 4;
-  FFTableMesh mesh(dim,sz);
-  
+  FFTableMesh mesh(dim, sz);
+
   std::cout << "check initialization and getSize" << std::endl;
 
-  NodalField nf1(mesh, {_x,_y});
+  NodalField nf1(mesh, {_x, _y});
   if (nf1.getNbNodes() != sz) {
     std::cerr << "wrong size" << std::endl;
     return 1; // failure
@@ -59,36 +59,36 @@ int main(){
 
   std::cout << "check zeros" << std::endl;
   nf1.zeros();
-  for (const auto& d : nf1.getComponents()) {
-    for (int i=0; i<nf1.getNbNodes(); ++i) {
-      if (nf1(i,d) != 0) {
-	std::cerr << "should be zero: " << nf1(i,d) << std::endl;
-	return 1; // failure
+  for (const auto & d : nf1.getComponents()) {
+    for (int i = 0; i < nf1.getNbNodes(); ++i) {
+      if (nf1(i, d) != 0) {
+        std::cerr << "should be zero: " << nf1(i, d) << std::endl;
+        return 1; // failure
       }
     }
   }
   std::cout << "zeros correct -> success" << std::endl;
 
   std::cout << "check setAllValuesTo" << std::endl;
-  double vl=3.5;
+  double vl = 3.5;
   nf1.setAllValuesTo(vl);
-  for (const auto& d : nf1.getComponents()) {
-    for (int i=0; i<nf1.getNbNodes(); ++i) {
-      if (nf1(i,d) != vl) {
-	std::cerr << "should be " << vl << ": " << nf1(i,d) << std::endl;
-	return 1; // failure
+  for (const auto & d : nf1.getComponents()) {
+    for (int i = 0; i < nf1.getNbNodes(); ++i) {
+      if (nf1(i, d) != vl) {
+        std::cerr << "should be " << vl << ": " << nf1(i, d) << std::endl;
+        return 1; // failure
       }
     }
   }
 
-  std::vector<double> vls = {5.6,7.5};
-  nf1.setAllValuesTo(vls[0],0);
-  nf1.setAllValuesTo(vls[1],1);
-  for (const auto& d : nf1.getComponents()) {
-    for (int i=0; i<nf1.getNbNodes(); ++i) {
-      if (nf1(i,d) != vls[d]) {
-	std::cerr << "should be " << vls[d] << ": " << nf1(i,d) << std::endl;
-	return 1; // failure
+  std::vector<double> vls = {5.6, 7.5};
+  nf1.setAllValuesTo(vls[0], 0);
+  nf1.setAllValuesTo(vls[1], 1);
+  for (const auto & d : nf1.getComponents()) {
+    for (int i = 0; i < nf1.getNbNodes(); ++i) {
+      if (nf1(i, d) != vls[d]) {
+        std::cerr << "should be " << vls[d] << ": " << nf1(i, d) << std::endl;
+        return 1; // failure
       }
     }
   }
@@ -96,52 +96,51 @@ int main(){
 
   // set non-uniform values to check
   double fct = 2.;
-  for (const auto& d : nf1.getComponents()) {
-    for (int i=0; i<nf1.getNbNodes(); ++i) {
-      double vv = i*fct + d*100;
-      nf1(i,d) = vv;
+  for (const auto & d : nf1.getComponents()) {
+    for (int i = 0; i < nf1.getNbNodes(); ++i) {
+      double vv = i * fct + d * 100;
+      nf1(i, d) = vv;
       std::cout << "nfc(" << i << "," << d << ")="
-		<< vv << std::endl;
+                << vv << std::endl;
     }
   }
 
   std::cout << "check accessing data" << std::endl;
-  for (const auto& d : nf1.getComponents()) {
-    for (int i=0; i<nf1.getNbNodes(); ++i) {
-      if (nf1(i,d) != i*fct + d*100) {
-	std::cerr << "() operator failed" << std::endl;
-	return 1; // failure
+  for (const auto & d : nf1.getComponents()) {
+    for (int i = 0; i < nf1.getNbNodes(); ++i) {
+      if (nf1(i, d) != i * fct + d * 100) {
+        std::cerr << "() operator failed" << std::endl;
+        return 1; // failure
       }
     }
   }
 
-  for (const auto& d : nf1.getComponents()) {
-    for (int i=0; i<nf1.getNbNodes(); ++i) {
-      if (nf1.data(d)[i] != i*fct + d*100) {
-	std::cerr << "data access failed" << std::endl;
-	return 1; // failure
+  for (const auto & d : nf1.getComponents()) {
+    for (int i = 0; i < nf1.getNbNodes(); ++i) {
+      if (nf1.data(d)[i] != i * fct + d * 100) {
+        std::cerr << "data access failed" << std::endl;
+        return 1; // failure
       }
     }
   }
   std::cout << "data accessing correct -> success" << std::endl;
 
 
-  
   // Check NodalField::computeNorm
   // --------------------------------------------------------------
   std::cout << "check NodalField::computeNorm" << std::endl;
-  
+
   double Lx = 0.4;
   int Nx = 3;
   double Lz = 0.3;
   int Nz = 2;
   FFTableMesh mesh3d(Lx, Nx, Lz, Nz);
-  
+
   NodalField ans(mesh3d);
-  NodalField field(mesh3d, {_x,_y,_z});
-  field.setAllValuesTo(1,0);
-  field.setAllValuesTo(2,1);
-  field.setAllValuesTo(3,2);
+  NodalField field(mesh3d, {_x, _y, _z});
+  field.setAllValuesTo(1, 0);
+  field.setAllValuesTo(2, 1);
+  field.setAllValuesTo(3, 2);
   bool checks_out = true;
   double tol = 1e-16;
   double ref_ans = std::sqrt(1 * 1 + 2 * 2 + 3 * 3);
@@ -164,7 +163,7 @@ int main(){
     std::cout << "NodalField::computeNorm correct -> success" << std::endl;
   } else {
     std::cout << "NodalField::computeNorm failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
   // --------------------------------------------------------------
 
@@ -176,9 +175,9 @@ int main(){
   ref_ans = 0;
   ans.setAllValuesTo(0);
   field.multiplyByScalarField(ans);
-  for (const auto& d : nf1.getComponents()) {
+  for (const auto & d : nf1.getComponents()) {
     for (int i = 0; i < mesh3d.getNbLocalNodes(); ++i) {
-      if (std::abs(field(i,d) - ref_ans) > tol) {
+      if (std::abs(field(i, d) - ref_ans) > tol) {
         checks_out = false;
         break;
       }
@@ -189,10 +188,10 @@ int main(){
               << std::endl;
   } else {
     std::cout << "NodalField::multiplyByScalar failed" << std::endl;
-    return 1;  // failed
+    return 1; // failed
   }
 
-  
+
   std::cout << "all checks passed -> overall success" << std::endl;
   return 0; // success
 }

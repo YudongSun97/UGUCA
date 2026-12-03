@@ -46,7 +46,7 @@
 
 using namespace uguca;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char * argv[]) {
 
   int world_rank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
@@ -73,32 +73,44 @@ int main(int argc, char *argv[]) {
   // argument processing
 
   int c;
-  extern char* optarg;
+  extern char * optarg;
   while ((c = getopt(argc, argv, "hN:T:t:s:f:p:")) != -1) {
     switch (c) {
-    case 'h':
-      fprintf(stderr,
-              "%s\n"
-              "\t-h: print this message\n"
-              "\t-N: number of elements power of 2 (%d)\n"
-              "\t-T: duration (%f)\n"
-              "\t-t: dump interval (seconds) (%f)\n"
-              "\t-s: factor of domain size (%f)\n"
-              "\t-f: time step factor (%f)\n"
-              "\t-p: predictor-corrector iterations (%d)\n",
-              argv[0], nb_nodes_x, duration, dump_int, domain_factor,
-              time_step_factor, n_pc);
-      return -1;
-    case 'N': nb_nodes_x       = atoi(optarg); break;
-    case 'T': duration         = atof(optarg); break;
-    case 't': dump_int         = atof(optarg); break;
-    case 's': domain_factor    = atof(optarg); break;
-    case 'f': time_step_factor = atof(optarg); break;
-    case 'p': n_pc             = atoi(optarg); break;
+      case 'h':
+        fprintf(stderr,
+                "%s\n"
+                "\t-h: print this message\n"
+                "\t-N: number of elements power of 2 (%d)\n"
+                "\t-T: duration (%f)\n"
+                "\t-t: dump interval (seconds) (%f)\n"
+                "\t-s: factor of domain size (%f)\n"
+                "\t-f: time step factor (%f)\n"
+                "\t-p: predictor-corrector iterations (%d)\n",
+                argv[0], nb_nodes_x, duration, dump_int, domain_factor,
+                time_step_factor, n_pc);
+        return -1;
+      case 'N':
+        nb_nodes_x = atoi(optarg);
+        break;
+      case 'T':
+        duration = atof(optarg);
+        break;
+      case 't':
+        dump_int = atof(optarg);
+        break;
+      case 's':
+        domain_factor = atof(optarg);
+        break;
+      case 'f':
+        time_step_factor = atof(optarg);
+        break;
+      case 'p':
+        n_pc = atoi(optarg);
+        break;
 
-    default:
-      fprintf(stderr, "Unknown option (-%c)\n", c);
-      return -1;
+      default:
+        fprintf(stderr, "Unknown option (-%c)\n", c);
+        return -1;
     }
   }
 
@@ -111,8 +123,8 @@ int main(int argc, char *argv[]) {
   // problem parameters
 
   // material
-  double Cp  = 6000.0;
-  double Cs  = 3464.0;
+  double Cp = 6000.0;
+  double Cs = 3464.0;
   double rho = 2670.0;
 
   // rate and state
@@ -151,19 +163,19 @@ int main(int argc, char *argv[]) {
   double lambda = Cp * Cp * rho - 2.0 * mu;
   double nu = 0.5 * (lambda / (lambda + mu));
   double E = mu * (3.0 * lambda + 2.0 * mu) / (lambda + mu);
-  if (world_rank == 0)  printf("E=%g\nnu=%g\n", E, nu);
+  if (world_rank == 0) printf("E=%g\nnu=%g\n", E, nu);
 
-  Material mat = Material(E,nu,rho);
+  Material mat = Material(E, nu, rho);
   mat.readPrecomputedKernels();
   // Material bot_mat = Material(E,nu,rho);
-  if ((std::abs((mat.getCp()-Cp))>1e-15*Cp) ||
-      (std::abs((mat.getCs()-Cs))>1e-15*Cs))
+  if ((std::abs((mat.getCp() - Cp)) > 1e-15 * Cp) ||
+      (std::abs((mat.getCs() - Cs)) > 1e-15 * Cs))
     return -1;
 
   // ---------------------------------------------------------------------------
   // weak interface
 
-  UnimatShearInterface interface(mesh, {_x,_y,_z}, mat, law);
+  UnimatShearInterface interface(mesh, {_x, _y, _z}, mat, law);
 
   // ---------------------------------------------------------------------------
   // initial conditions
@@ -171,20 +183,20 @@ int main(int argc, char *argv[]) {
   // init external load
 
   NodalField & external = interface.getLoad();
-  external.setAllValuesTo(shear_load,0);
-  external.setAllValuesTo(normal_load,1);
+  external.setAllValuesTo(shear_load, 0);
+  external.setAllValuesTo(normal_load, 1);
 
   // init velocity
-  HalfSpace& top = interface.getTop();
-  NodalField& velo_top = top.getVelo();
-  velo_top.setAllValuesTo(V_init / 2,0);
+  HalfSpace & top = interface.getTop();
+  NodalField & velo_top = top.getVelo();
+  velo_top.setAllValuesTo(V_init / 2, 0);
 
-  const TwoDVector &  coords = mesh.getLocalCoords();
+  const TwoDVector & coords = mesh.getLocalCoords();
 
   // init a
-  for (int  i = 0; i < mesh.getNbLocalNodes(); ++i) {
-    double x = std::abs(coords(i,0) - length_x / 2);
-    double z = std::abs(coords(i,2) - length_z / 2);
+  for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
+    double x = std::abs(coords(i, 0) - length_x / 2);
+    double z = std::abs(coords(i, 2) - length_z / 2);
     double Bx = 0.0;
     if (x <= W) {
       Bx = 1.0;
@@ -201,10 +213,8 @@ int main(int argc, char *argv[]) {
   }
 
   // init theta
-  for (int  i = 0; i < mesh.getNbLocalNodes(); ++i) {
-    theta(i) = Dc / V0 * std::exp((a(i)*std::log(
-          2.0 * std::sinh(shear_load / a(i) / std::abs(normal_load)))
-          - f0 - a(i) * std::log(V_init / V0)) / b(i));
+  for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
+    theta(i) = Dc / V0 * std::exp((a(i) * std::log(2.0 * std::sinh(shear_load / a(i) / std::abs(normal_load))) - f0 - a(i) * std::log(V_init / V0)) / b(i));
   }
 
   // time step
@@ -258,16 +268,16 @@ int main(int argc, char *argv[]) {
     // nucleation
     double t = time_step * s;
     for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
-      double x = std::abs(coords(i,0) - length_x / 2);
-      double z = std::abs(coords(i,2) - length_z / 2);
+      double x = std::abs(coords(i, 0) - length_x / 2);
+      double z = std::abs(coords(i, 2) - length_z / 2);
       double r = std::sqrt(x * x + z * z);
       double F = 0.0;
       if (r < R)
         F = std::exp(r * r / (r * r - R * R));
       double G = 1.0;
       if (t < T)
-	      G = std::exp((t - T) * (t - T) / t / (t - 2.0 * T));
-      external(i,0) = shear_load + delta_tau_0 * F * G;
+        G = std::exp((t - T) * (t - T) / t / (t - 2.0 * T));
+      external(i, 0) = shear_load + delta_tau_0 * F * G;
     }
 
     // time integration

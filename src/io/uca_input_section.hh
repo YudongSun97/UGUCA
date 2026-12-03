@@ -44,7 +44,8 @@ class InputSection {
   /* ------------------------------------------------------------------------ */
 public:
 
-  InputSection(std::string type = "section") : type(type) {};
+  InputSection(std::string type = "section") :
+      type(type) {};
   virtual ~InputSection() {};
 
   /* ------------------------------------------------------------------------ */
@@ -55,7 +56,7 @@ public:
 private:
   /// get value returns string and checks
   std::string get(std::string) const;
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
@@ -65,30 +66,30 @@ public:
   void insert(std::string key, std::string value);
 
   /// returns value for key at type T
-  template<typename T>
+  template <typename T>
   T get(std::string key) const;
 
   /// returns value for key at type T or a provided alternative value
-  template<typename T>
+  template <typename T>
   T get(std::string key, T alternative_value) const;
-  
+
   /// check if key is in data
   bool has(std::string key) const;
 
   const std::string getType() const { return this->type; }
-  
+
   /// access to data
-  const std::map<std::string,std::string> & getData() const { return this->data; }
-  
+  const std::map<std::string, std::string> & getData() const { return this->data; }
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 private:
   /// information on type of input section
   std::string type;
-  
+
   /// data stored as strings
-  std::map<std::string,std::string> data;
+  std::map<std::string, std::string> data;
 };
 
 

@@ -14,7 +14,7 @@ class ExampleLaw : public InterfaceLaw {
 public:
 
   ExampleLaw(BaseMesh & mesh,
-	     double example_parameter_default);
+             double example_parameter_default);
 
   virtual ~ExampleLaw() {};
 
@@ -23,14 +23,14 @@ public:
   /* ------------------------------------------------------------------------ */
 public:
   void computeCohesiveForces(NodalField & cohesion,
-			     bool predicting = false);
+                             bool predicting = false);
 
   // dumper function
   virtual void registerDumpField(const std::string & field_name);
 
- /* ------------------------------------------------------------------------ */
- /* Accessors                                                                */
- /* ------------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------------ */
+  /* Accessors                                                                */
+  /* ------------------------------------------------------------------------ */
 public:
   NodalFieldComponent & getExampleParameter() { return this->example_parameter; }
 

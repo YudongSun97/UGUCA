@@ -43,18 +43,17 @@
 
 __BEGIN_UGUCA__
 
-class LinearNormalCohesiveLaw : public InterfaceLaw
-{
+class LinearNormalCohesiveLaw : public InterfaceLaw {
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  LinearNormalCohesiveLaw(BaseMesh &mesh,
+  LinearNormalCohesiveLaw(BaseMesh & mesh,
                           double Gc_default,
                           double sigma_c_default,
-                          const std::string &name = "lnclaw");
+                          const std::string & name = "lnclaw");
 
-  virtual ~LinearNormalCohesiveLaw(){};
+  virtual ~LinearNormalCohesiveLaw() {};
 
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
@@ -63,17 +62,17 @@ public:
   void computeCohesiveForces(bool predicting = false, unsigned int ts_factor = 1.);
 
   // dumper function
-  virtual void registerDumpField(const std::string &field_name);
+  virtual void registerDumpField(const std::string & field_name);
 
   // restart
-  virtual void registerToRestart(Restart &restart);
+  virtual void registerToRestart(Restart & restart);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  NodalField &getGc() { return this->G_c; }
-  NodalField &getSigmac() { return this->sigma_c; }
+  NodalField & getGc() { return this->G_c; }
+  NodalField & getSigmac() { return this->sigma_c; }
 
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */

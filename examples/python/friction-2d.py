@@ -1,4 +1,5 @@
 import sys
+
 sys.path.append('../../build/python/')
 
 import uguca as ug
@@ -10,7 +11,7 @@ world_rank = comm.whoAmI()
 
 # parameters (from friction_2d_example.in)
 sim_name = 'friction_2d_example'
-length = 1.
+length = 1.0
 nb_elements = 1024
 shear_load_rate = 1e10  # way too fast, just illustration
 normal_load = -5e6
@@ -35,7 +36,7 @@ top_mat = ug.half_space.Material(7e9, 0.33, 2000)
 top_mat.readPrecomputedKernels()
 
 # interface
-interface = ug.interface.UnimatShearInterface(mesh, {ug.x, ug.y},top_mat, law)
+interface = ug.interface.UnimatShearInterface(mesh, {ug.x, ug.y}, top_mat, law)
 
 # time step
 time_step = tsf * interface.getStableTimeStep()
@@ -46,9 +47,9 @@ interface.setTimeStep(time_step)
 coords = mesh.getLocalCoords()
 x = coords[0, :]
 mus = law.getMuS().array()
-mus[:] = mus_default + mus_ampl * (1.0 * np.sin(2 * x * np.pi)
-                                   + 0.5 * np.cos(12 * x * np.pi)
-                                   + 0.7 * np.sin(18 * x * np.pi))
+mus[:] = mus_default + mus_ampl * (
+    1.0 * np.sin(2 * x * np.pi) + 0.5 * np.cos(12 * x * np.pi) + 0.7 * np.sin(18 * x * np.pi)
+)
 mus_min = mus.min(initial=np.inf)
 if world_rank == 0:
     print(f"min mu_s: {mus_min}")
@@ -80,7 +81,7 @@ for s in range(1, nb_time_steps + 1):
 
     # switch between quasi-dynamic and dynamic
     # all ranks must take the same decision: use the maximum over all ranks
-    max_velo = comm.allReduce(velo[0, :].max(initial=0.), ug.MPI_MAX)
+    max_velo = comm.allReduce(velo[0, :].max(initial=0.0), ug.MPI_MAX)
     if max_velo > dyn_velo_threshold:
         if not dynamic_step and world_rank == 0:
             print(f"quasi-dynamic -> dynamic (s={s})")

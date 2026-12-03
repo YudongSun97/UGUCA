@@ -39,12 +39,12 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 Dumper::Dumper(BaseMesh & mesh) :
-  BaseIO(),
-  mesh(mesh) {
-  
+    BaseIO(),
+    mesh(mesh) {
+
   this->time_file = NULL;
   this->field_file = NULL;
-  
+
   this->parallel_dump = false;
 
   if (typeid(mesh) == typeid(CustomMesh))
@@ -58,19 +58,19 @@ Dumper::~Dumper() {}
 void Dumper::closeFiles(bool release_memory) {
 
   BaseIO::closeFiles(release_memory);
-  
+
   int rank = StaticCommunicatorMPI::getInstance()->whoAmI();
   int root = this->mesh.getRoot();
-  
+
   if (this->initiated) {
     if (rank == root) {
 
       this->time_file->close();
       if (release_memory) delete this->time_file;
-      
+
       this->coord_file->close();
       if (release_memory) delete this->coord_file;
-      
+
       this->field_file->close();
       if (release_memory) delete this->field_file;
     }
@@ -79,51 +79,51 @@ void Dumper::closeFiles(bool release_memory) {
 
 /* -------------------------------------------------------------------------- */
 void Dumper::setBaseName(const std::string & bname) {
-  
+
   this->base_name = bname;
-  
-  this->info_file_name  = this->base_name + ".info";
-  this->time_file_name  = this->base_name + ".time";
+
+  this->info_file_name = this->base_name + ".info";
+  this->time_file_name = this->base_name + ".time";
   this->coord_file_name = this->base_name + ".coords";
   this->field_file_name = this->base_name + ".fields";
-  this->proc_file_name  = this->base_name + ".procs";
-  this->folder_name     = this->base_name + "-DataFiles";
+  this->proc_file_name = this->base_name + ".procs";
+  this->folder_name = this->base_name + "-DataFiles";
 }
 
 /* -------------------------------------------------------------------------- */
 void Dumper::initDump(const std::string & bname,
-		      const std::string & path,
+                      const std::string & path,
                       const Format format) {
 
   this->initIO(bname, path, format);
-  
+
   // only root dumps global data
   int rank = StaticCommunicatorMPI::getInstance()->whoAmI();
   int root = this->mesh.getRoot();
 
   std::string of_string = "output_format undefined";
   switch (this->dump_format) {
-  case Format::ASCII: {
-    of_string = "output_format ascii";
-    break;
+    case Format::ASCII: {
+      of_string = "output_format ascii";
+      break;
+    }
+    case Format::CSV: {
+      of_string = "output_format csv";
+      break;
+    }
+    case Format::Binary: {
+      of_string = "output_format binary";
+      break;
+    }
+    default:
+      throw std::runtime_error("Unsupported output format.");
   }
-  case Format::CSV: {
-    of_string = "output_format csv";
-    break;
-  }
-  case Format::Binary: {
-    of_string = "output_format binary";
-    break;
-  }
-  default:
-    throw std::runtime_error("Unsupported output format.");
-  }
-  
+
   if (rank == root) {
-    
+
     // info file
     std::string path_to_info_file =
-      this->path + BaseIO::directorySeparator() + this->info_file_name;
+        this->path + BaseIO::directorySeparator() + this->info_file_name;
     std::ofstream info_file(path_to_info_file, std::ios::out);
     info_file << "field_description " << this->field_file_name << std::endl;
     info_file << "time_description " << this->time_file_name << std::endl;
@@ -136,24 +136,24 @@ void Dumper::initDump(const std::string & bname,
 
     // time file
     std::string path_to_time_file =
-      this->path + BaseIO::directorySeparator() + this->time_file_name;
-    
+        this->path + BaseIO::directorySeparator() + this->time_file_name;
+
     this->time_file = new std::ofstream(path_to_time_file, std::ios::out);
-    
+
     (*this->time_file) << std::scientific << std::setprecision(this->precision);
 
     // coord file
     std::string path_to_coord_file =
-      this->path + BaseIO::directorySeparator() + this->coord_file_name;
-    
+        this->path + BaseIO::directorySeparator() + this->coord_file_name;
+
     this->coord_file = new std::ofstream(path_to_coord_file, std::ios::out);
-    
+
     (*this->coord_file) << std::scientific << std::setprecision(10);
 
     // field file
     std::string path_to_field_file =
-      this->path + BaseIO::directorySeparator() + this->field_file_name;
-    
+        this->path + BaseIO::directorySeparator() + this->field_file_name;
+
     this->field_file = new std::ofstream(path_to_field_file, std::ios::out);
 
     // write coords file
@@ -164,29 +164,27 @@ void Dumper::initDump(const std::string & bname,
   if (this->parallel_dump) {
 
     std::string parallel_coord_file_name = "coords";
-    
+
     // write rank string and number of procs to file
     if (rank == root) {
       std::string path_to_proc_file =
-	this->path + BaseIO::directorySeparator() + this->proc_file_name;
+          this->path + BaseIO::directorySeparator() + this->proc_file_name;
       std::ofstream proc_file(path_to_proc_file, std::ios::out);
       proc_file << "coords_name " << parallel_coord_file_name << std::endl;
       proc_file << "rank_string " << this->rank_str << std::endl;
       proc_file << "psize " << StaticCommunicatorMPI::getInstance()->getNbProc() << std::endl;
       proc_file.close();
     } // end root
-  
+
     // only if there are nodes
     if (this->mesh.getNbLocalNodes() > 0) {
 
       // file name: coords.prank
       std::string path_to_coord_file =
-	this->path + BaseIO::directorySeparator() + this->folder_name
-	+ BaseIO::directorySeparator() + parallel_coord_file_name
-	+ this->rank_str + std::to_string(rank);
+          this->path + BaseIO::directorySeparator() + this->folder_name + BaseIO::directorySeparator() + parallel_coord_file_name + this->rank_str + std::to_string(rank);
       std::ofstream p_coord_file(path_to_coord_file, std::ios::out);
       p_coord_file << std::scientific << std::setprecision(this->precision);
-      
+
       // write coords file
       this->setCoords(&p_coord_file);
     } // end: nb_nodes > 0
@@ -196,7 +194,7 @@ void Dumper::initDump(const std::string & bname,
 /* -------------------------------------------------------------------------- */
 // registers field and opens file
 void Dumper::registerIO(const std::string & field_name,
-			NodalField & nodal_field) {
+                        NodalField & nodal_field) {
 
   // define path to file
   int rank = StaticCommunicatorMPI::getInstance()->whoAmI();
@@ -231,12 +229,12 @@ void Dumper::setCoords(std::ofstream * cfile) {
   if (!this->initiated) return;
   const TwoDVector & coords = this->mesh.getLocalCoords();
 
-  for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
-    for (int d=0; d<this->mesh.getDim(); ++d) {
+  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
+    for (int d = 0; d < this->mesh.getDim(); ++d) {
       if (d != 0) {
-	(*cfile) << this->separator;
+        (*cfile) << this->separator;
       }
-      (*cfile) << coords(n,d);
+      (*cfile) << coords(n, d);
     }
     (*cfile) << std::endl;
   }
@@ -244,7 +242,7 @@ void Dumper::setCoords(std::ofstream * cfile) {
 
 /* -------------------------------------------------------------------------- */
 void Dumper::registerDumpFields(const std::string & field_names,
-				char delim) {
+                                char delim) {
 
   // separate string by delim
   std::vector<std::string> field_name_list;
@@ -265,8 +263,8 @@ void Dumper::registerDumpFields(const std::string & field_names,
 /* -------------------------------------------------------------------------- */
 void Dumper::dump(unsigned long long step, double time) {
 
-  BaseIO::dump(step,time);
-  
+  BaseIO::dump(step, time);
+
   if (!this->initiated) return;
 
   int rank = StaticCommunicatorMPI::getInstance()->whoAmI();

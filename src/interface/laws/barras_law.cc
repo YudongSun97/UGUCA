@@ -37,14 +37,14 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 
-BarrasLaw::BarrasLaw(BaseMesh &mesh,
+BarrasLaw::BarrasLaw(BaseMesh & mesh,
                      double tau_max_default,
                      double delta_c_default,
-                     const std::string &name) : InterfaceLaw(mesh, name),
-                                                tau_max(mesh),
-                                                delta_c(mesh),
-                                                gap_norm(mesh)
-{
+                     const std::string & name) :
+    InterfaceLaw(mesh, name),
+    tau_max(mesh),
+    delta_c(mesh),
+    gap_norm(mesh) {
   this->tau_max.setAllValuesTo(tau_max_default);
   this->tau_max.setName(name + "_tau_max");
 
@@ -57,10 +57,9 @@ BarrasLaw::BarrasLaw(BaseMesh &mesh,
 
 /* -------------------------------------------------------------------------- */
 void BarrasLaw::computeCohesiveForces(
-    bool predicting, unsigned int ts_factor)
-{
+    bool predicting, unsigned int ts_factor) {
 
-  NodalField &cohesion = this->interface->getCohesion();
+  NodalField & cohesion = this->interface->getCohesion();
 
   // find current gap
   NodalField gap(this->mesh, cohesion.getComponents());
@@ -82,8 +81,7 @@ void BarrasLaw::computeCohesiveForces(
 
   // coh1 > 0 is a adhesive force
   // coh1 < 0 is a contact pressure
-  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n)
-  {
+  for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
 
     double rel_gap = this->gap_norm(n) / delta_c(n);
     double strength = tau_max(n) * std::max(0., 1 - rel_gap);
@@ -96,8 +94,7 @@ void BarrasLaw::computeCohesiveForces(
   }
 
   // only in shear direction
-  for (const auto &d : cohesion.getComponents())
-  {
+  for (const auto & d : cohesion.getComponents()) {
     if (d == 1) // ignore normal direction
       continue;
     cohesion.multiplyByScalarField(alpha, d);
@@ -105,31 +102,26 @@ void BarrasLaw::computeCohesiveForces(
 }
 
 /* --------------------------------------------------------------------------*/
-void BarrasLaw::registerDumpField(const std::string &field_name)
-{
+void BarrasLaw::registerDumpField(const std::string & field_name) {
 
   // tau_max
-  if (field_name == "tau_max")
-  {
+  if (field_name == "tau_max") {
     this->interface->registerIO(field_name, this->tau_max);
   }
 
   // delta_c
-  else if (field_name == "delta_c")
-  {
+  else if (field_name == "delta_c") {
     this->interface->registerIO(field_name, this->delta_c);
   }
 
   // do not know this field
-  else
-  {
+  else {
     InterfaceLaw::registerDumpField(field_name);
   }
 }
 
 /* -------------------------------------------------------------------------- */
-void BarrasLaw::registerToRestart(Restart &restart)
-{
+void BarrasLaw::registerToRestart(Restart & restart) {
 
   restart.registerIO(this->tau_max);
   restart.registerIO(this->delta_c);

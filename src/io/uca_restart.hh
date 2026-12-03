@@ -44,9 +44,9 @@ class Restart : public BaseIO {
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  Restart(const std::string &bname,
-	  const std::string &path,
-	  const Format format = Format::ASCII);
+  Restart(const std::string & bname,
+          const std::string & path,
+          const Format format = Format::ASCII);
   virtual ~Restart();
 
   /* ------------------------------------------------------------------------ */
@@ -58,22 +58,22 @@ public:
   using BaseIO::registerIO;
   // register a boolean flag that is part of the state
   void registerIO(const std::string & name, bool & flag);
-  
+
   virtual void dump(unsigned long long step, double time = 0.);
   virtual void load(unsigned long long step);
-  
+
 protected:
   void setBaseName(const std::string & bname);
   std::string getFilePath(const std::string & name, unsigned int number);
-  
+
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  
- /* ------------------------------------------------------------------------ */
- /* Class Members                                                            */
- /* ------------------------------------------------------------------------ */
+
+  /* ------------------------------------------------------------------------ */
+  /* Class Members                                                            */
+  /* ------------------------------------------------------------------------ */
 protected:
   // registered boolean flags
   std::map<std::string, bool *> registered_flags;

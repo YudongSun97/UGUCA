@@ -41,10 +41,10 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 KernelCollection::KernelCollection() :
-  H00(NULL),
-  H01(NULL),
-  H11(NULL),
-  H22(NULL) {}
+    H00(NULL),
+    H01(NULL),
+    H11(NULL),
+    H22(NULL) {}
 
 /* -------------------------------------------------------------------------- */
 KernelCollection::~KernelCollection() {
@@ -56,7 +56,7 @@ KernelCollection::~KernelCollection() {
 
 /* -------------------------------------------------------------------------- */
 void KernelCollection::readPrecomputedKernels(double nu, bool pstress,
-					      const std::string & path) {
+                                              const std::string & path) {
 
   // kernel files are named after nu with 2 decimals, as laplace_inverse.py saves them
   if (std::abs(100 * nu - std::round(100 * nu)) > 1e-6) {
@@ -73,8 +73,7 @@ void KernelCollection::readPrecomputedKernels(double nu, bool pstress,
   this->H00 = new PrecomputedKernel(path + "nu" + nu_str + ps_str + "_h00.txt");
   this->H01 = new PrecomputedKernel(path + "nu" + nu_str + ps_str + "_h01.txt");
   this->H11 = new PrecomputedKernel(path + "nu" + nu_str + ps_str + "_h11.txt");
-  this->H22 = new PrecomputedKernel(path+"h22.txt");
-
+  this->H22 = new PrecomputedKernel(path + "h22.txt");
 }
 
 __END_UGUCA__

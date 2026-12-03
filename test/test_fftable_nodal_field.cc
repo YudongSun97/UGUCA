@@ -45,31 +45,31 @@ using namespace uguca;
 int main() {
 
   int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
-  
-  if (prank==0)
+
+  if (prank == 0)
     std::cout << "start test: fftable_nodal_field" << std::endl;
 
-  int nb_points_x = 64*2;
+  int nb_points_x = 64 * 2;
   int nb_points_z = 64;
 
   double length_x = 3.0;
   double length_z = 1.0;
 
-  FFTableMesh mesh(length_x,nb_points_x,
-		   length_z,nb_points_z);
-  
-  FFTableNodalField ftf(mesh, {_x,_y,_z});
-  if (prank==0)
-    std::cout<<"fftable field contructed"<< std::endl;
+  FFTableMesh mesh(length_x, nb_points_x,
+                   length_z, nb_points_z);
 
-  NodalField solution(mesh, {_x,_y,_z});
+  FFTableNodalField ftf(mesh, {_x, _y, _z});
+  if (prank == 0)
+    std::cout << "fftable field contructed" << std::endl;
+
+  NodalField solution(mesh, {_x, _y, _z});
 
   const TwoDVector & coords = mesh.getLocalCoords();
 
   // initiate field and ftf
-  for (const auto& d : solution.getComponents()) {
-    for (int i=0; i<mesh.getNbGlobalNodes(0); ++i) {
-      for (int j=0; j<mesh.getNbGlobalNodes(2); ++j) {
+  for (const auto & d : solution.getComponents()) {
+    for (int i = 0; i < mesh.getNbGlobalNodes(0); ++i) {
+      for (int j = 0; j < mesh.getNbGlobalNodes(2); ++j) {
         int ij = i * mesh.getNbGlobalNodes(2) + j;
         if (prank != 0) continue;
         double x = coords(ij, 0);
@@ -80,34 +80,34 @@ int main() {
     }
   }
 
-  if (prank==0)
+  if (prank == 0)
     std::cout << "fftable field initialized" << std::endl
-	      << "check forward and backward fft" << std::endl;
+              << "check forward and backward fft" << std::endl;
 
   ftf.forwardFFT();
   ftf.setAllValuesTo(0.0);
   ftf.backwardFFT();
 
   // check
-  for (const auto& d : solution.getComponents()) {
-    for (int i=0; i<mesh.getNbGlobalNodes(0); ++i) {
-      for (int j=0; j<mesh.getNbGlobalNodes(2); ++j) {
-	int ij = i*mesh.getNbGlobalNodes(2)+j;
-	if (prank!=0) continue;
-	if (fabs(solution(ij,d) - ftf(ij,d))>1e-12) {
-	  std::cout <<"("<<i<<","<<j<<") "
-		    << solution(ij,d) << " != " << ftf(ij,d) << " -> "
-		    << fabs(solution(ij,d) - ftf(ij,d)) << "\n";
-	  std::cout <<"2D FFT failed"<< std::endl;
-	  return 1;
-	}
+  for (const auto & d : solution.getComponents()) {
+    for (int i = 0; i < mesh.getNbGlobalNodes(0); ++i) {
+      for (int j = 0; j < mesh.getNbGlobalNodes(2); ++j) {
+        int ij = i * mesh.getNbGlobalNodes(2) + j;
+        if (prank != 0) continue;
+        if (fabs(solution(ij, d) - ftf(ij, d)) > 1e-12) {
+          std::cout << "(" << i << "," << j << ") "
+                    << solution(ij, d) << " != " << ftf(ij, d) << " -> "
+                    << fabs(solution(ij, d) - ftf(ij, d)) << "\n";
+          std::cout << "2D FFT failed" << std::endl;
+          return 1;
+        }
       }
     }
   }
 
-  if (prank==0)
-  std::cout << "forward and backward FFT correct"<< std::endl
-	    << "all checks passed -> overall success" << std::endl;
+  if (prank == 0)
+    std::cout << "forward and backward FFT correct" << std::endl
+              << "all checks passed -> overall success" << std::endl;
 
   StaticCommunicatorMPI::getInstance()->finalize();
   return 0; // success

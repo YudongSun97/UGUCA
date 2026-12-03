@@ -43,7 +43,7 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 class ParameterReader {
-  
+
 private:
   inline static const std::string general = "general";
 
@@ -51,7 +51,7 @@ private:
   /* Typedefs                                                                 */
   /* ------------------------------------------------------------------------ */
 protected:
-  typedef std::map<const std::string,std::shared_ptr<InputSection>> SectionMap;
+  typedef std::map<const std::string, std::shared_ptr<InputSection>> SectionMap;
 
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
@@ -80,16 +80,16 @@ public:
   InputSection & getSection(std::string name = ParameterReader::general) const;
 
   ///
-  template<typename T>
+  template <typename T>
   T get(std::string key, std::string section = ParameterReader::general) const;
 
   /// get value or use
-  template<typename T>
+  template <typename T>
   T getOrUse(std::string key, T alt_value, std::string section = ParameterReader::general) const;
 
   /// check if key exists in a given section
   bool has(std::string key, std::string section = ParameterReader::general) const;
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */

@@ -35,7 +35,7 @@
 
 using namespace uguca;
 
-int main(){
+int main() {
   std::cout << "start test: parameter_reader" << std::endl;
 
   ParameterReader pr1;
@@ -74,15 +74,15 @@ int main(){
     std::cerr << "wrong bool" << std::endl;
     return 1; // failure
   }
-  if (pr2.get<double>("double_1","mimi") != 2.2) {
+  if (pr2.get<double>("double_1", "mimi") != 2.2) {
     std::cerr << "wrong double" << std::endl;
     return 1; // failure
   }
-  if (pr2.get<int>("int_1","tata") != 3) {
+  if (pr2.get<int>("int_1", "tata") != 3) {
     std::cerr << "wrong int" << std::endl;
     return 1; // failure
   }
-  if (pr2.get<unsigned int>("uint_1","toto") != 4) {
+  if (pr2.get<unsigned int>("uint_1", "toto") != 4) {
     std::cerr << "wrong uint" << std::endl;
     return 1; // failure
   }
@@ -91,11 +91,11 @@ int main(){
   // check alternative value option
   std::cout << "check alternative value" << std::endl;
   double check_value = 33.453;
-  if (pr2.getOrUse<double>("no-in-there",check_value) != check_value) {
+  if (pr2.getOrUse<double>("no-in-there", check_value) != check_value) {
     std::cerr << "wrong 'OrUse' value" << std::endl;
     return 1; // failure
   }
-  
+
   std::cout << "all checks passed -> overall success" << std::endl;
   return 0; // success
 }

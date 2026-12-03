@@ -40,37 +40,37 @@
 
 __BEGIN_UGUCA__
 
-class NodalField
-{
+class NodalField {
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  NodalField(const std::string &name = "unnamed") : name(name),
-                                                    initialized(false),
-                                                    mesh(NULL) {}
+  NodalField(const std::string & name = "unnamed") :
+      name(name),
+      initialized(false),
+      mesh(NULL) {}
 
-  NodalField(BaseMesh &mesh,
+  NodalField(BaseMesh & mesh,
              SpatialDirectionSet components = {_x},
-             const std::string &name = "unnamed");
+             const std::string & name = "unnamed");
 
   virtual ~NodalField() {}
 
 private:
   // private copy constructor: NodalField cannot be copied (for now to debug)
-  NodalField(NodalField &to_copy);
+  NodalField(NodalField & to_copy);
 
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
   /* ------------------------------------------------------------------------ */
 public:
   // clears the NodalField and reinitializes it
-  virtual void resize(BaseMesh &mesh, SpatialDirectionSet components);
+  virtual void resize(BaseMesh & mesh, SpatialDirectionSet components);
 
   // changes size to same as other with possibly different components
   void resizeTo(const NodalField & other,
-		SpatialDirectionSet components = {});
-  
+                SpatialDirectionSet components = {});
+
   // set all entries to zero
   void zeros();
 
@@ -78,16 +78,16 @@ public:
   void setAllValuesTo(double value, int d = -1);
 
   // compute element-wise norm of field
-  void computeNorm(NodalField &norm,
+  void computeNorm(NodalField & norm,
                    int ignore_dir = -1) const;
 
   // multiply component of field element-wise with scalar
-  void multiplyByScalarField(const NodalField &scalar, int d);
+  void multiplyByScalarField(const NodalField & scalar, int d);
   // multiply all component of field element-wise with scalar
-  void multiplyByScalarField(const NodalField &scalar);
+  void multiplyByScalarField(const NodalField & scalar);
 
   // copy data
-  void copyDataFrom(const NodalField &other);
+  void copyDataFrom(const NodalField & other);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
@@ -98,9 +98,9 @@ public:
 
   // check if initialzied
   bool isInitialized() const { return this->initialized; }
-  
+
   // set name of nodal field
-  void setName(const std::string &name) { this->name = name; }
+  void setName(const std::string & name) { this->name = name; }
 
   // get number of nodes
   int getNbNodes() const { return this->mesh->getNbLocalNodes(); }
@@ -109,13 +109,10 @@ public:
   int getNbComponents() const { return this->components.size(); }
 
   // get data size for each dim
-  std::vector<size_t> getDataSize() const
-  {
+  std::vector<size_t> getDataSize() const {
     std::vector<size_t> sizes;
-    for (size_t i = 0; i < _spatial_dir_count; ++i)
-    {
-      if (this->components.count(i))
-      {
+    for (size_t i = 0; i < _spatial_dir_count; ++i) {
+      if (this->components.count(i)) {
         sizes.push_back(this->start[i + 1] - this->start[i]);
       }
     }
@@ -124,17 +121,17 @@ public:
 
 
   // get the const reference to data
-  const double *getInternalData() const { return this->storage.data(); }
+  const double * getInternalData() const { return this->storage.data(); }
 
   // get the components, i.e. a set of integers
   SpatialDirectionSet getComponents() const { return this->components; }
 
 
-  inline std::vector<double> & getStorage() {return this->storage; }
+  inline std::vector<double> & getStorage() { return this->storage; }
 
   // access the value of node n (reading and writing)
-  inline double &operator()(int n, int d = 0);
-  inline const double &operator()(int n, int d = 0) const;
+  inline double & operator()(int n, int d = 0);
+  inline const double & operator()(int n, int d = 0) const;
 
   // access to storage
   inline double * data(int d = 0);
@@ -151,7 +148,7 @@ protected:
   bool initialized;
 
   // associated mesh
-  BaseMesh *mesh;
+  BaseMesh * mesh;
 
   // components: integers indicating spatial directions
   SpatialDirectionSet components;
@@ -166,29 +163,25 @@ protected:
 /* -------------------------------------------------------------------------- */
 /* inline functions                                                           */
 /* -------------------------------------------------------------------------- */
-inline double &NodalField::operator()(int n, int d)
-{
+inline double & NodalField::operator()(int n, int d) {
   if (!this->components.count(d))
     throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   return this->storage[this->start[d] + n];
 }
 
-inline const double &NodalField::operator()(int n, int d) const
-{
+inline const double & NodalField::operator()(int n, int d) const {
   if (!this->components.count(d))
     throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   return this->storage[this->start[d] + n];
 }
 
-inline double *NodalField::data(int d)
-{
+inline double * NodalField::data(int d) {
   if (!this->components.count(d))
     throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   return this->storage.data() + this->start[d];
 }
 
-inline const double *NodalField::data(int d) const
-{
+inline const double * NodalField::data(int d) const {
   if (!this->components.count(d))
     throw std::runtime_error("NodalField " + this->name + " has no component " + std::to_string(d) + "\n");
   return this->storage.data() + this->start[d];

@@ -16,18 +16,18 @@ length_z_rpt = 18e3
 # -----------------------------------------------------------------------------
 # argument processing (same flags as TPV103.cc)
 parser = argparse.ArgumentParser()
-parser.add_argument('-N', dest='nb_nodes_x', type=int, default=720,
-                    help='number of elements power of 2')
-parser.add_argument('-T', dest='duration', type=float, default=12.0,
-                    help='duration')
-parser.add_argument('-t', dest='dump_int', type=float, default=0.1,
-                    help='dump interval (seconds)')
-parser.add_argument('-s', dest='domain_factor', type=float, default=2.0,
-                    help='factor of domain size')
-parser.add_argument('-f', dest='time_step_factor', type=float, default=0.35,
-                    help='time step factor')
-parser.add_argument('-p', dest='n_pc', type=int, default=1,
-                    help='predictor-corrector iterations')
+parser.add_argument(
+    '-N', dest='nb_nodes_x', type=int, default=720, help='number of elements power of 2'
+)
+parser.add_argument('-T', dest='duration', type=float, default=12.0, help='duration')
+parser.add_argument('-t', dest='dump_int', type=float, default=0.1, help='dump interval (seconds)')
+parser.add_argument(
+    '-s', dest='domain_factor', type=float, default=2.0, help='factor of domain size'
+)
+parser.add_argument(
+    '-f', dest='time_step_factor', type=float, default=0.35, help='time step factor'
+)
+parser.add_argument('-p', dest='n_pc', type=int, default=1, help='predictor-corrector iterations')
 args = parser.parse_args()
 
 nb_nodes_x = args.nb_nodes_x
@@ -79,9 +79,17 @@ T = 1.0
 mesh = ug.mesh.SimpleMesh(Lx=length_x, Nx=nb_nodes_x, Lz=length_z, Nz=nb_nodes_z)
 
 # constitutive interface law
-law = ug.interface.RateAndStateLaw(mesh, a_default, b_default, Dc, V0, f0, theta_init,
-                                   ug.interface.RateAndStateLaw.EvolutionLaw.SlipLawWithStrongRateWeakening,
-                                   n_pc > 0)
+law = ug.interface.RateAndStateLaw(
+    mesh,
+    a_default,
+    b_default,
+    Dc,
+    V0,
+    f0,
+    theta_init,
+    ug.interface.RateAndStateLaw.EvolutionLaw.SlipLawWithStrongRateWeakening,
+    n_pc > 0,
+)
 law.setFw(fw)
 
 theta = law.getTheta().array()
@@ -97,8 +105,7 @@ if world_rank == 0:
 
 mat = ug.half_space.Material(E, nu, rho)
 mat.readPrecomputedKernels()
-if (abs(mat.getCp() - Cp) > 1e-15 * Cp or
-        abs(mat.getCs() - Cs) > 1e-15 * Cs):
+if abs(mat.getCp() - Cp) > 1e-15 * Cp or abs(mat.getCs() - Cs) > 1e-15 * Cs:
     sys.exit(-1)
 
 # -----------------------------------------------------------------------------
@@ -158,8 +165,9 @@ interface.init(True)
 if world_rank == 0:
     print(f"dump int = {dump_int:g}")
 
-bname = (f"TPV103_Nx{nb_nodes_x}_Nz{nb_nodes_z}_s{domain_factor:.2f}"
-         f"_tf{time_step_factor:.2f}_npc{n_pc}")
+bname = (
+    f"TPV103_Nx{nb_nodes_x}_Nz{nb_nodes_z}_s{domain_factor:.2f}_tf{time_step_factor:.2f}_npc{n_pc}"
+)
 
 if world_rank == 0:
     print(bname)

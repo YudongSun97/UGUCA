@@ -1,4 +1,5 @@
 import sys
+
 sys.path.append('../../build/python/')
 import uguca as ug
 import numpy as np
@@ -9,7 +10,7 @@ world_rank = comm.whoAmI()
 
 # paramenters similar to fracture_2d_example.in
 sim_name = 'fracture_2d_example'
-length = 1.
+length = 1.0
 nb_elements = 1024
 shear_load = 2e6
 normal_load = 1e6
@@ -33,13 +34,12 @@ law = ug.interface.BarrasLaw(mesh, 3.5e6, 2e-5)
 
 # materials
 top_mat = ug.half_space.Material(7e9, 0.33, 2000)
-top_mat.readPrecomputedKernels();
-
+top_mat.readPrecomputedKernels()
 bot_mat = ug.half_space.Material(5e9, 0.25, 1200)
 bot_mat.readPrecomputedKernels()
 
 # interface
-interface = ug.interface.BimatInterface(mesh, {ug.x, ug.y},  top_mat, bot_mat, law)
+interface = ug.interface.BimatInterface(mesh, {ug.x, ug.y}, top_mat, bot_mat, law)
 
 # external loads
 loads = interface.getLoad().array()
@@ -49,7 +49,7 @@ loads[1, :] = normal_load
 
 # time step
 time_step = tsf * interface.getStableTimeStep()
-nb_time_steps = int(duration/time_step)
+nb_time_steps = int(duration / time_step)
 interface.setTimeStep(time_step)
 
 # initialization
@@ -58,8 +58,8 @@ interface.init()
 # decreased strength for nucleation
 coords = mesh.getLocalCoords()
 tau_max = law.getTauMax().array()
-indexes = np.abs(coords[0, :] - length/2.) < a0/2.
-tau_max[indexes] = 0.
+indexes = np.abs(coords[0, :] - length / 2.0) < a0 / 2.0
+tau_max[indexes] = 0.0
 
 # dumping
 interface.initDump(sim_name, '.')
@@ -85,14 +85,13 @@ else:  # only dump when not restarted
     interface.dump(0, 0)
 
 for s in range(s_start, nb_time_steps + 1):
-
-    if world_rank == 0: # only one process prints
+    if world_rank == 0:  # only one process prints
         print(f"s={s}/{nb_time_steps}", end='\r', flush=True)
 
     interface.advanceTimeStep()
 
     if s % dump_int == 0:
-        interface.dump(s, s*time_step)
+        interface.dump(s, s * time_step)
 
     # dump restart
     if s % restart_int == 0:

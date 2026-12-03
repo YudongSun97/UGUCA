@@ -48,7 +48,7 @@
 
 using namespace uguca;
 
-int main(int argc, char* argv[]) {
+int main(int argc, char * argv[]) {
   int world_rank = StaticCommunicatorMPI::getInstance()->whoAmI();
 
   // ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ int main(int argc, char* argv[]) {
   // argument processing
 
   int c;
-  extern char* optarg;
+  extern char * optarg;
   while ((c = getopt(argc, argv, "hN:T:t:s:f:p:")) != -1) {
     switch (c) {
       case 'h':
@@ -151,7 +151,7 @@ int main(int argc, char* argv[]) {
 
   // ---------------------------------------------------------------------------
   // mesh
-  SimpleMesh mesh(length_x,nb_nodes_x, length_z,nb_nodes_z); // need to use SimpleMesh because free surface (see below)
+  SimpleMesh mesh(length_x, nb_nodes_x, length_z, nb_nodes_z); // need to use SimpleMesh because free surface (see below)
 
   // constitutive interface law
   RateAndStateLaw law(mesh, a_default, b_default, Dc, V0, f0, theta_init,
@@ -171,33 +171,33 @@ int main(int argc, char* argv[]) {
   if ((std::abs((mat.getCp() - Cp)) > 1e-15 * Cp) ||
       (std::abs((mat.getCs() - Cs)) > 1e-15 * Cs))
     return -1;
-  
+
   // ---------------------------------------------------------------------------
   // weak interface
-  UnimatShearInterface interface(mesh, {_x,_y,_z}, mat, law);
+  UnimatShearInterface interface(mesh, {_x, _y, _z}, mat, law);
 
   // ---------------------------------------------------------------------------
   // initial conditions
 
   // init external load
   NodalField & external = interface.getLoad();
-  external.setAllValuesTo(shear_load,0);
-  external.setAllValuesTo(normal_load,1);
+  external.setAllValuesTo(shear_load, 0);
+  external.setAllValuesTo(normal_load, 1);
 
   // init velocity
-  HalfSpace& top = interface.getTop();
+  HalfSpace & top = interface.getTop();
   // HalfSpace& bot = interface.getBot();
   NodalField & velo_top = top.getVelo();
   // NodalField* velo0_bot = bot.getVelo(0);
-  velo_top.setAllValuesTo(V_init / 2,0);
+  velo_top.setAllValuesTo(V_init / 2, 0);
   // velo0_bot->setAllValuesTo(-delta_dot_init / 2);
 
   const TwoDVector & coords = mesh.getLocalCoords();
 
   // init a
   for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
-    double x = std::abs(coords(i,0) - length_x / 2);
-    double z = std::abs(coords(i,2) - length_z / 2 + 7.5e3);
+    double x = std::abs(coords(i, 0) - length_x / 2);
+    double z = std::abs(coords(i, 2) - length_z / 2 + 7.5e3);
     double Bx = 0.0;
     if (x <= W) {
       Bx = 1.0;
@@ -216,8 +216,7 @@ int main(int argc, char* argv[]) {
   // init theta
   for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
     theta(i) = Dc / V0 *
-      std::exp((a(i) * std::log(2 * std::sinh(shear_load / a(i) / std::abs(normal_load)))
-        - f0 - a(i) * std::log(V_init / V0)) / b(i));
+               std::exp((a(i) * std::log(2 * std::sinh(shear_load / a(i) / std::abs(normal_load))) - f0 - a(i) * std::log(V_init / V0)) / b(i));
   }
 
   // time step
@@ -241,7 +240,7 @@ int main(int argc, char* argv[]) {
   std::string bname = bname_out.str();
 
   if (world_rank == 0) std::cout << bname << std::endl;
-  
+
   interface.initDump(bname, ".", Dumper::Format::Binary);
 
   interface.registerDumpField("cohesion");
@@ -256,7 +255,7 @@ int main(int argc, char* argv[]) {
 
   interface.dump(0, 0);
   s_dump = dump_int / time_step + 1;
-  
+
   NodalField & u_top = top.getDisp();
 
   if (world_rank == 0) std::cout << "simulation start..." << std::endl;
@@ -271,14 +270,14 @@ int main(int argc, char* argv[]) {
     // nucleation
     double t = time_step * s;
     for (int i = 0; i < mesh.getNbLocalNodes(); ++i) {
-      double x = std::abs(coords(i,0) - length_x / 2);
-      double z = std::abs(coords(i,2) - length_z / 2 + 7.5e3);
+      double x = std::abs(coords(i, 0) - length_x / 2);
+      double z = std::abs(coords(i, 2) - length_z / 2 + 7.5e3);
       double r = std::sqrt(x * x + z * z);
       double F = 0.0;
       if (r < R) F = std::exp(r * r / (r * r - R * R));
       double G = 1.0;
       if (t < T) G = std::exp((t - T) * (t - T) / t / (t - 2.0 * T));
-      external(i,0) = shear_load + delta_tau_0 * F * G;
+      external(i, 0) = shear_load + delta_tau_0 * F * G;
     }
 
     // free surface
@@ -286,15 +285,15 @@ int main(int argc, char* argv[]) {
       int nb_nodes_x = mesh.getNbGlobalNodes(0);
       int nb_nodes_z = mesh.getNbGlobalNodes(2);
       for (int i = 0; i < nb_nodes_x; ++i) {
-	for (int j = 1; j < nb_nodes_z / 2; ++j) {
-	  int ij = i * nb_nodes_z + j;
-	  int ijsym = i * nb_nodes_z + nb_nodes_z - j;
-	  
-	  u_top   (ijsym,0) =  u_top   (ij,0);
-	  velo_top(ijsym,0) =  velo_top(ij,0);
-	  u_top   (ijsym,2) = -u_top   (ij,2);
-	  velo_top(ijsym,2) = -velo_top(ij,2);
-	}
+        for (int j = 1; j < nb_nodes_z / 2; ++j) {
+          int ij = i * nb_nodes_z + j;
+          int ijsym = i * nb_nodes_z + nb_nodes_z - j;
+
+          u_top(ijsym, 0) = u_top(ij, 0);
+          velo_top(ijsym, 0) = velo_top(ij, 0);
+          u_top(ijsym, 2) = -u_top(ij, 2);
+          velo_top(ijsym, 2) = -velo_top(ij, 2);
+        }
       }
     }
 

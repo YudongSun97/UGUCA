@@ -53,7 +53,7 @@ public:
   // compute pre-integration of kernel (only kernel: no other factors)
   // e.g., integral of H11(q*c_s*t) with time_factor q*c_s
   void preintegrate(double time_factor,
-		    double time_step);
+                    double time_step);
 
   // muliply preintegrated kernel by factor
   void multiplyBy(double factor);
@@ -72,7 +72,7 @@ public:
 
   // get entire integral of kernel
   double getIntegral() const { return this->integral; }
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */

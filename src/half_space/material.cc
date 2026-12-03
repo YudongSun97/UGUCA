@@ -35,7 +35,10 @@
 __BEGIN_UGUCA__
 
 Material::Material(double E, double nu, double rho, bool pstress) :
-  E(E), nu(nu), rho(rho), pstress(pstress) {
+    E(E),
+    nu(nu),
+    rho(rho),
+    pstress(pstress) {
 
   this->computeShearModulus();
   this->computeFirstLame();
@@ -45,23 +48,23 @@ Material::Material(double E, double nu, double rho, bool pstress) :
 }
 
 void Material::computeShearModulus() {
-  this->mu = 0.5*this->E / (1+this->nu);
+  this->mu = 0.5 * this->E / (1 + this->nu);
 }
 
 void Material::computeFirstLame() {
   // 3D or plane-strain
   if (!this->pstress)
-    this->lambda = this->nu*this->E / (1+this->nu) / (1-2*this->nu);
+    this->lambda = this->nu * this->E / (1 + this->nu) / (1 - 2 * this->nu);
   else
-    this->lambda = this->nu*this->E / (1 - this->nu*this->nu);
+    this->lambda = this->nu * this->E / (1 - this->nu * this->nu);
 }
 
 void Material::computeCp() {
-  this->cp = std::sqrt((this->lambda + 2*this->mu)/this->rho);
+  this->cp = std::sqrt((this->lambda + 2 * this->mu) / this->rho);
 }
 
 void Material::computeCs() {
-  this->cs = std::sqrt(this->mu/this->rho);
+  this->cs = std::sqrt(this->mu / this->rho);
 }
 
 void Material::computeCr() {

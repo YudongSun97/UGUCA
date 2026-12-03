@@ -45,11 +45,11 @@ class DistributedFFTableMesh : public FFTableMesh {
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  
+
   DistributedFFTableMesh(double Lx, int Nx);
 
   DistributedFFTableMesh(double Lx, int Nx,
-			 double Lz, int Nz);
+                         double Lz, int Nz);
 
   virtual ~DistributedFFTableMesh() {};
 
@@ -62,12 +62,12 @@ public:
   //virtual void registerForFFT(FFTableNodalFieldComponent & nodal_field_comp);
   virtual void forwardFFT(FFTableNodalField & nodal_field);
   virtual void backwardFFT(FFTableNodalField & nodal_field);
-  
+
 protected:
   // for parallel implementation of computeStressFourierCoeff()
   void assignFFTModes(TwoDVector & wave_numbers_global);
   void computeWorkPerMode(TwoDVector & wave_numbers_global,
-			  std::vector<double> & work_per_mode);
+                          std::vector<double> & work_per_mode);
 
   // useful information
   void printMaximumNbProc(std::vector<double> & work_per_mode);
@@ -81,11 +81,11 @@ protected:
   //void sortAndScatterFFTModes(double * U, int root_rank){sortAndScatterFFTModes(U,U,root_rank);}
 
   void sortAndScatterFFTModes(fftw_complex * Uglobal, fftw_complex * Ulocal, int root_rank);
-  void sortAndScatterFFTModes(fftw_complex * U, int root_rank){sortAndScatterFFTModes(U,U,root_rank);}
+  void sortAndScatterFFTModes(fftw_complex * U, int root_rank) { sortAndScatterFFTModes(U, U, root_rank); }
 
-  void gatherAndSortFFTModes (fftw_complex * Uglobal, fftw_complex * Ulocal, int root_rank);
-  void gatherAndSortFFTModes (fftw_complex * U, int root_rank){gatherAndSortFFTModes(U,U,root_rank);}
-  
+  void gatherAndSortFFTModes(fftw_complex * Uglobal, fftw_complex * Ulocal, int root_rank);
+  void gatherAndSortFFTModes(fftw_complex * U, int root_rank) { gatherAndSortFFTModes(U, U, root_rank); }
+
   // for load balance in parallel convolution
   template <typename T>
   void sortFFT(T * un_sorted, T * sorted, int root_rank);
@@ -103,7 +103,7 @@ protected:
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
@@ -113,9 +113,9 @@ protected:
 
   // maximum of local fft per proc
   int max_fft_pp;
-  
+
   // to sort modes
-  std::vector<fftw_complex> fftw_complex_buffer; 
+  std::vector<fftw_complex> fftw_complex_buffer;
 };
 
 __END_UGUCA__

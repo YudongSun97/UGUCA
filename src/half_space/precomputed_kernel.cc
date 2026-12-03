@@ -49,20 +49,20 @@ PrecomputedKernel::~PrecomputedKernel() {
 /* -------------------------------------------------------------------------- */
 double PrecomputedKernel::at(double T) const {
 
-  unsigned int index = (unsigned int)(T/this->delta_t);
+  unsigned int index = (unsigned int)(T / this->delta_t);
 
-  if (index >= this->values.size()-1) {
+  if (index >= this->values.size() - 1) {
     std::cerr << "Try to get value of PrecomputedKernel for T=" << T
-	      << " index="<<index<<" size="<<this->values.size()
-	      << " dt="<<this->delta_t
-	      << ", which is beyond the PrecomputedKernel's range" << std::endl;
+              << " index=" << index << " size=" << this->values.size()
+              << " dt=" << this->delta_t
+              << ", which is beyond the PrecomputedKernel's range" << std::endl;
     throw T;
   }
 
-  double dk = this->values[index+1] - this->values[index];
-  double dT = T - index*this->delta_t;
+  double dk = this->values[index + 1] - this->values[index];
+  double dT = T - index * this->delta_t;
 
-  return this->values[index] +  dk * dT/this->delta_t;
+  return this->values[index] + dk * dT / this->delta_t;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -70,7 +70,7 @@ void PrecomputedKernel::readKernelFromFile(const std::string & fname) {
 
   std::ifstream file(fname);
 
-  if (!file.is_open()){
+  if (!file.is_open()) {
     std::stringstream e;
     e << "Cannot find file named: " << fname << std::endl;
     throw std::runtime_error(e.str());
@@ -78,17 +78,16 @@ void PrecomputedKernel::readKernelFromFile(const std::string & fname) {
 
   std::string line;
 
-  std::getline(file,line);
+  std::getline(file, line);
   this->delta_t = std::stod(line);
 
-  while ( std::getline(file,line,',') ) {
+  while (std::getline(file, line, ',')) {
     this->values.push_back(std::stod(line));
   }
 
   file.close();
 
-  this->trunc = this->delta_t *(this->values.size()-1);
-
+  this->trunc = this->delta_t * (this->values.size() - 1);
 }
 
 __END_UGUCA__

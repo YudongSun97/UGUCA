@@ -45,11 +45,11 @@ class CustomMesh : public SimpleMesh {
 public:
 
   CustomMesh(double Lx, int Nx,
-	     std::vector<double> & x_coords);
+             std::vector<double> & x_coords);
   CustomMesh(double Lx, int Nx,
-	     double Lz, int Nz,
-	     std::vector<double> & x_coords,
-	     std::vector<double> & z_coords);
+             double Lz, int Nz,
+             std::vector<double> & x_coords,
+             std::vector<double> & z_coords);
 
   virtual ~CustomMesh() {};
   /* ------------------------------------------------------------------------ */
@@ -61,40 +61,40 @@ public:
 
 protected:
   virtual void init(std::vector<double> & x_coords,
-		    std::vector<double> & z_coords);
+                    std::vector<double> & z_coords);
 
   virtual void initCustomCoords(std::vector<double> & x_coords,
-				std::vector<double> & z_coords);
+                                std::vector<double> & z_coords);
 
   virtual void initSortCustomNodesMap();
   virtual void checkCustomCoords(TwoDVector & coords_global);
 
   // comm for parallel
-  template <typename T> void sortCustomNodes  (T * un_sorted, T * sorted,
-					       int root_rank);
-  template <typename T> void unsortCustomNodes(T * sorted,    T * un_sorted,
-					       int root_rank);
+  template <typename T> void sortCustomNodes(T * un_sorted, T * sorted,
+                                             int root_rank);
+  template <typename T> void unsortCustomNodes(T * sorted, T * un_sorted,
+                                               int root_rank);
 
   void sortAndScatterCustomNodes(int * Uglobal, int * Ulocal, int root_rank);
-  void sortAndScatterCustomNodes(int * U, int root_rank){sortAndScatterCustomNodes(U,U,root_rank);};
+  void sortAndScatterCustomNodes(int * U, int root_rank) { sortAndScatterCustomNodes(U, U, root_rank); };
 
-  void sortAndScatterCustomNodes(double * Uglobal, double * Ulocal, int root_rank);//used for distributing Nodes
-  void sortAndScatterCustomNodes(double * U, int root_rank){sortAndScatterCustomNodes(U,U,root_rank);};
+  void sortAndScatterCustomNodes(double * Uglobal, double * Ulocal, int root_rank); //used for distributing Nodes
+  void sortAndScatterCustomNodes(double * U, int root_rank) { sortAndScatterCustomNodes(U, U, root_rank); };
 
   void gatherAndSortCustomNodes(int * Uglobal, int * Ulocal, int root_rank);
-  void gatherAndSortCustomNodes(int * U, int root_rank){gatherAndSortCustomNodes(U,U,root_rank);};
+  void gatherAndSortCustomNodes(int * U, int root_rank) { gatherAndSortCustomNodes(U, U, root_rank); };
 
   void gatherAndSortCustomNodes(double * Uglobal, double * Ulocal, int root_rank);
-  void gatherAndSortCustomNodes(double * U, int root_rank){gatherAndSortCustomNodes(U,U,root_rank);};
+  void gatherAndSortCustomNodes(double * U, int root_rank) { gatherAndSortCustomNodes(U, U, root_rank); };
 
 private:
   template <typename T>
   void sortAndScatterCustomNodes(T * Uglobal, T * Ulocal, T * buffer, int size,
-				 int root_rank);
+                                 int root_rank);
 
   template <typename T>
-  void gatherAndSortCustomNodes (T * Uglobal, T * Ulocal, T * buffer, int size,
-				 int root_rank);
+  void gatherAndSortCustomNodes(T * Uglobal, T * Ulocal, T * buffer, int size,
+                                int root_rank);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
@@ -111,7 +111,7 @@ protected:
 
   // maximum of local nodes per proc
   int max_nodes_pp;
-  
+
   // for sorting nodes
   std::vector<double> double_buffer;
 };

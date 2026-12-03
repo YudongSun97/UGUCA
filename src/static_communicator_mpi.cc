@@ -37,7 +37,7 @@ __BEGIN_UGUCA__
 #ifdef UCA_USE_MPI
 class MPITypeWrapper {
 public:
-  template<typename T>
+  template <typename T>
   static inline MPI_Datatype getMPIDatatype();
 };
 #else
@@ -49,22 +49,22 @@ public:
 /* -------------------------------------------------------------------------- */
 
 bool StaticCommunicatorMPI::is_instantiated = false;
-StaticCommunicatorMPI* StaticCommunicatorMPI::static_communicator = NULL;
+StaticCommunicatorMPI * StaticCommunicatorMPI::static_communicator = NULL;
 
 /* -------------------------------------------------------------------------- */
 StaticCommunicatorMPI::StaticCommunicatorMPI() {
 
-  int is_initialized=0;
+  int is_initialized = 0;
 #ifdef UCA_USE_MPI
   MPI_Initialized(&is_initialized);
   if (!is_initialized)
-    MPI_Init(NULL,NULL);
-  MPI_communicator=MPI_COMM_WORLD;
+    MPI_Init(NULL, NULL);
+  MPI_communicator = MPI_COMM_WORLD;
   MPI_Comm_rank(MPI_communicator, &world_rank);
   MPI_Comm_size(MPI_communicator, &world_size);
 
 #ifdef UCA_VERBOSE
-  if ((!is_initialized) && (world_rank==0)) printf("MPI initialized \n");
+  if ((!is_initialized) && (world_rank == 0)) printf("MPI initialized \n");
 #endif /* UCA_VERBOSE */
 #endif /* UCA_USE_MPI */
 
@@ -81,14 +81,14 @@ StaticCommunicatorMPI::~StaticCommunicatorMPI() {
 
 /* -------------------------------------------------------------------------- */
 void StaticCommunicatorMPI::finalize() {
- #ifdef UCA_USE_MPI
-  if(!this->is_externaly_initialized){
+#ifdef UCA_USE_MPI
+  if (!this->is_externaly_initialized) {
 #ifdef UCA_VERBOSE
-    if (world_rank==0) printf("MPI finalize \n");
+    if (world_rank == 0) printf("MPI finalize \n");
 #endif /* UCA_VERBOSE */
     MPI_Finalize();
   }
- #endif /* UCA_USE_MPI */
+#endif /* UCA_USE_MPI */
 }
 
 /* -------------------------------------------------------------------------- */
@@ -98,9 +98,9 @@ StaticCommunicatorMPI * StaticCommunicatorMPI::getInstance() {
   return static_communicator;
 }
 /* -------------------------------------------------------------------------- */
-unsigned int StaticCommunicatorMPI::whoAmI()    const { return this->world_rank; }
+unsigned int StaticCommunicatorMPI::whoAmI() const { return this->world_rank; }
 unsigned int StaticCommunicatorMPI::getNbProc() const { return this->world_size; }
-unsigned int StaticCommunicatorMPI::getRoot()   const { return 0; }
+unsigned int StaticCommunicatorMPI::getRoot() const { return 0; }
 /* -------------------------------------------------------------------------- */
 template <typename T>
 void StaticCommunicatorMPI::send(T * buffer, int size, int receiver, int tag) {
@@ -133,13 +133,13 @@ void StaticCommunicatorMPI::recv(T * buffer, int size, int sender, int tag) {
 /* -------------------------------------------------------------------------- */
 template <typename T>
 void StaticCommunicatorMPI::scatter(T * root_buffer,
-				    T * leaf_buffer,
-				    int size_per_proc,
-				    int root_rank) {
+                                    T * leaf_buffer,
+                                    int size_per_proc,
+                                    int root_rank) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Scatter(root_buffer, size_per_proc, type, leaf_buffer, size_per_proc, type, root_rank,
-	      MPI_communicator);
+              MPI_communicator);
 #else
   UNUSED(root_buffer);
   UNUSED(leaf_buffer);
@@ -149,12 +149,12 @@ void StaticCommunicatorMPI::scatter(T * root_buffer,
 }
 template <typename T>
 void StaticCommunicatorMPI::scatter(T * buffer,
-				    int size_per_proc,
-				    int root_rank) {
+                                    int size_per_proc,
+                                    int root_rank) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Scatter(buffer, size_per_proc, type, buffer, size_per_proc, type, root_rank,
-	      MPI_communicator);
+              MPI_communicator);
 #else
   UNUSED(buffer);
   UNUSED(size_per_proc);
@@ -168,7 +168,7 @@ void StaticCommunicatorMPI::gather(T * buffer, int size, int root_rank) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Gather(buffer, size, type, buffer, size, type, root_rank,
-	     MPI_communicator);
+             MPI_communicator);
 #else
   UNUSED(buffer);
   UNUSED(size);
@@ -178,15 +178,15 @@ void StaticCommunicatorMPI::gather(T * buffer, int size, int root_rank) {
 
 template <typename T>
 void StaticCommunicatorMPI::gather(T * root_buffer,
-				   T * leaf_buffer,
-				   int size,
-				   int root_rank) {
+                                   T * leaf_buffer,
+                                   int size,
+                                   int root_rank) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Gather(leaf_buffer, size, type, root_buffer, size, type, root_rank,
-	     MPI_communicator);
+             MPI_communicator);
 #else
-  for (int i=0; i<size; ++i) {
+  for (int i = 0; i < size; ++i) {
     *root_buffer = *leaf_buffer;
     ++root_buffer;
     ++leaf_buffer;
@@ -201,14 +201,15 @@ void StaticCommunicatorMPI::allGather(T * buffer, int size) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Allgather(buffer, size, type, buffer, size, type,
-		MPI_communicator);
-  if (world_size==2) {
+                MPI_communicator);
+  if (world_size == 2) {
 #ifdef UCA_VERBOSE
     std::cout << "Warning: allGather error when using same send and recv buffer "
-	      << "and world_size==2" << std::endl;;
+              << "and world_size==2" << std::endl;
+    ;
     std::cout << "... work around: Broadcast correct result from root" << std::endl;
 #endif /* UCA_VERBOSE */
-    MPI_Bcast(buffer, size*world_size, type, 0, MPI_communicator);
+    MPI_Bcast(buffer, size * world_size, type, 0, MPI_communicator);
   }
 #else
   UNUSED(buffer);
@@ -220,7 +221,7 @@ void StaticCommunicatorMPI::allGather(T * root_buffer, T * leaf_buffer, int size
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Allgather(leaf_buffer, size, type, root_buffer, size, type,
-		MPI_communicator);
+                MPI_communicator);
 #else
   UNUSED(root_buffer);
   UNUSED(leaf_buffer);
@@ -243,13 +244,13 @@ void StaticCommunicatorMPI::broadcast(T * buffer, int size, int root_rank) {
 /* -------------------------------------------------------------------------- */
 template <typename T>
 void StaticCommunicatorMPI::allReduce(T * send_data, T * recv_data,
-				      int count,
-				      const MPI_Op & op) {
+                                      int count,
+                                      const MPI_Op & op) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<T>();
   MPI_Allreduce(send_data, recv_data, count, type, op, MPI_communicator);
 #else
-  for (int i=0; i<count; ++i) {
+  for (int i = 0; i < count; ++i) {
     *recv_data = *send_data;
     ++recv_data;
     ++send_data;
@@ -310,34 +311,34 @@ MPI_Datatype MPITypeWrapper::getMPIDatatype<unsigned long long int>() {
 #endif /* UCA_USE_MPI */
 
 
-template void StaticCommunicatorMPI::scatter<int>(int*, int, int);
-template void StaticCommunicatorMPI::scatter<int>(int*, int*, int, int);
-template void StaticCommunicatorMPI::scatter<unsigned int>(unsigned int*, int, int);
-template void StaticCommunicatorMPI::scatter<unsigned int>(unsigned int*, unsigned int*, int, int);
-template void StaticCommunicatorMPI::scatter<float>(float*, int, int);
-template void StaticCommunicatorMPI::scatter<float>(float*, float*, int, int);
-template void StaticCommunicatorMPI::scatter<double>(double*, int, int);
-template void StaticCommunicatorMPI::scatter<double>(double*, double*, int, int);
-template void StaticCommunicatorMPI::scatter<fftw_complex>(fftw_complex*, int, int);
-template void StaticCommunicatorMPI::scatter<fftw_complex>(fftw_complex*, fftw_complex*, int, int);
+template void StaticCommunicatorMPI::scatter<int>(int *, int, int);
+template void StaticCommunicatorMPI::scatter<int>(int *, int *, int, int);
+template void StaticCommunicatorMPI::scatter<unsigned int>(unsigned int *, int, int);
+template void StaticCommunicatorMPI::scatter<unsigned int>(unsigned int *, unsigned int *, int, int);
+template void StaticCommunicatorMPI::scatter<float>(float *, int, int);
+template void StaticCommunicatorMPI::scatter<float>(float *, float *, int, int);
+template void StaticCommunicatorMPI::scatter<double>(double *, int, int);
+template void StaticCommunicatorMPI::scatter<double>(double *, double *, int, int);
+template void StaticCommunicatorMPI::scatter<fftw_complex>(fftw_complex *, int, int);
+template void StaticCommunicatorMPI::scatter<fftw_complex>(fftw_complex *, fftw_complex *, int, int);
 
-template void StaticCommunicatorMPI::gather<int>(int*, int, int);
-template void StaticCommunicatorMPI::gather<int>(int*, int*, int, int);
-template void StaticCommunicatorMPI::gather<float>(float*, int, int);
-template void StaticCommunicatorMPI::gather<float>(float*, float*, int, int);
-template void StaticCommunicatorMPI::gather<double>(double*, int, int);
-template void StaticCommunicatorMPI::gather<double>(double*, double*, int, int);
-template void StaticCommunicatorMPI::gather<fftw_complex>(fftw_complex*, int, int);
+template void StaticCommunicatorMPI::gather<int>(int *, int, int);
+template void StaticCommunicatorMPI::gather<int>(int *, int *, int, int);
+template void StaticCommunicatorMPI::gather<float>(float *, int, int);
+template void StaticCommunicatorMPI::gather<float>(float *, float *, int, int);
+template void StaticCommunicatorMPI::gather<double>(double *, int, int);
+template void StaticCommunicatorMPI::gather<double>(double *, double *, int, int);
+template void StaticCommunicatorMPI::gather<fftw_complex>(fftw_complex *, int, int);
 template <> void StaticCommunicatorMPI::gather(fftw_complex * root_buffer,
-					       fftw_complex * leaf_buffer,
-					       int size,
-					       int root_rank) {
+                                               fftw_complex * leaf_buffer,
+                                               int size,
+                                               int root_rank) {
 #ifdef UCA_USE_MPI
   MPI_Datatype type = MPITypeWrapper::getMPIDatatype<fftw_complex>();
   MPI_Gather(leaf_buffer, size, type, root_buffer, size, type, root_rank,
-	     MPI_communicator);
+             MPI_communicator);
 #else
-  for (int i=0; i<size; ++i) {
+  for (int i = 0; i < size; ++i) {
     *root_buffer[0] = *leaf_buffer[0];
     *root_buffer[1] = *leaf_buffer[1];
     ++root_buffer;
@@ -347,28 +348,28 @@ template <> void StaticCommunicatorMPI::gather(fftw_complex * root_buffer,
 #endif /* UCA_USE_MPI */
 }
 
-template void StaticCommunicatorMPI::allGather<float>(float*, int);
-template void StaticCommunicatorMPI::allGather<float>(float*, float*, int);
-template void StaticCommunicatorMPI::allGather<fftw_complex>(fftw_complex*, int);
-template void StaticCommunicatorMPI::allGather<fftw_complex>(fftw_complex*, fftw_complex*, int);
-template void StaticCommunicatorMPI::allGather<double>(double*, int);
-template void StaticCommunicatorMPI::allGather<double>(double*, double*, int);
+template void StaticCommunicatorMPI::allGather<float>(float *, int);
+template void StaticCommunicatorMPI::allGather<float>(float *, float *, int);
+template void StaticCommunicatorMPI::allGather<fftw_complex>(fftw_complex *, int);
+template void StaticCommunicatorMPI::allGather<fftw_complex>(fftw_complex *, fftw_complex *, int);
+template void StaticCommunicatorMPI::allGather<double>(double *, int);
+template void StaticCommunicatorMPI::allGather<double>(double *, double *, int);
 
-template void StaticCommunicatorMPI::recv<float>(float*, int, int, int);
-template void StaticCommunicatorMPI::recv<double>(double*, int, int, int);
-template void StaticCommunicatorMPI::recv<int>(int*, int, int, int);
-template void StaticCommunicatorMPI::send<float>(float*, int, int, int);
-template void StaticCommunicatorMPI::send<double>(double*, int, int, int);
-template void StaticCommunicatorMPI::send<int>(int*, int, int, int);
+template void StaticCommunicatorMPI::recv<float>(float *, int, int, int);
+template void StaticCommunicatorMPI::recv<double>(double *, int, int, int);
+template void StaticCommunicatorMPI::recv<int>(int *, int, int, int);
+template void StaticCommunicatorMPI::send<float>(float *, int, int, int);
+template void StaticCommunicatorMPI::send<double>(double *, int, int, int);
+template void StaticCommunicatorMPI::send<int>(int *, int, int, int);
 
-template void StaticCommunicatorMPI::broadcast<float>(float*, int, int);
-template void StaticCommunicatorMPI::broadcast<double>(double*, int, int);
-template void StaticCommunicatorMPI::broadcast<int>(int*, int, int);
-template void StaticCommunicatorMPI::broadcast<unsigned int>(unsigned int*, int, int);
+template void StaticCommunicatorMPI::broadcast<float>(float *, int, int);
+template void StaticCommunicatorMPI::broadcast<double>(double *, int, int);
+template void StaticCommunicatorMPI::broadcast<int>(int *, int, int);
+template void StaticCommunicatorMPI::broadcast<unsigned int>(unsigned int *, int, int);
 
-template void StaticCommunicatorMPI::allReduce<int>(int*, int*, int, const MPI_Op &);
-template void StaticCommunicatorMPI::allReduce<unsigned int>(unsigned int*, unsigned int*, int, const MPI_Op &);
-template void StaticCommunicatorMPI::allReduce<double>(double*, double*, int, const MPI_Op &);
+template void StaticCommunicatorMPI::allReduce<int>(int *, int *, int, const MPI_Op &);
+template void StaticCommunicatorMPI::allReduce<unsigned int>(unsigned int *, unsigned int *, int, const MPI_Op &);
+template void StaticCommunicatorMPI::allReduce<double>(double *, double *, int, const MPI_Op &);
 
 __END_UGUCA__
 

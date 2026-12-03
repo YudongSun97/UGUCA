@@ -1,4 +1,5 @@
 import sys
+
 sys.path.append('../../build/python/')
 import uguca as ug
 import numpy as np
@@ -21,8 +22,7 @@ dump_fields = 'cohesion,top_disp'
 nb_dumps = 60
 
 # mesh
-mesh = ug.mesh.SimpleMesh(Lx=x_length, Nx=nb_x_elements,
-                         Lz=z_length, Nz=nb_z_elements)
+mesh = ug.mesh.SimpleMesh(Lx=x_length, Nx=nb_x_elements, Lz=z_length, Nz=nb_z_elements)
 
 # interface law
 law = ug.interface.BarrasLaw(mesh, 1.2e6, 2e-5)
@@ -49,8 +49,10 @@ interface.init()
 # decreased strength for nucleation
 coords = mesh.getLocalCoords()
 tau_max = law.getTauMax().array()
-tau_max[(np.abs(coords[0, :] - x_length / 2.) < a0 / 2.) &
-        (np.abs(coords[2, :] - z_length / 2.) < a0 / 2.)] = 0.
+tau_max[
+    (np.abs(coords[0, :] - x_length / 2.0) < a0 / 2.0)
+    & (np.abs(coords[2, :] - z_length / 2.0) < a0 / 2.0)
+] = 0.0
 
 # dumping
 interface.initDump(sim_name, '.')

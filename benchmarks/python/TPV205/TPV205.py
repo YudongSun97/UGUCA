@@ -12,28 +12,33 @@ length_x_rpt = 30e3
 length_z_rpt = 30e3
 
 a0 = 3e3  # nucleation domain
-duration = 12.
+duration = 12.0
 
 s_dump = 0
 
 # argument processing (same flags as TPV205.cc)
 parser = argparse.ArgumentParser()
-parser.add_argument('-N', dest='nb_nodes_x', type=int, default=None,
-                    help='number of elements power of 2')
-parser.add_argument('-T', dest='nb_time_steps', type=float, default=0,
-                    help='number of timesteps')
-parser.add_argument('-t', dest='dump_int', type=float, default=0.01,
-                    help='time between dumps')
-parser.add_argument('-s', dest='domain_factor', type=float, default=2.0,
-                    help='factor of domain size')
-parser.add_argument('-f', dest='time_step_factor', type=float, default=0.35,
-                    help='time step factor')
-parser.add_argument('-p', dest='nb_pc', type=int, default=1,
-                    help='number of predictor corrector steps >=0')
-parser.add_argument('-u', dest='is_unimat_interface', action='store_true',
-                    help='use unimaterial interface (default bimaterial interface with same materials)')
-parser.add_argument('-r', dest='no_residual', action='store_true',
-                    help='remove residual friction')
+parser.add_argument(
+    '-N', dest='nb_nodes_x', type=int, default=None, help='number of elements power of 2'
+)
+parser.add_argument('-T', dest='nb_time_steps', type=float, default=0, help='number of timesteps')
+parser.add_argument('-t', dest='dump_int', type=float, default=0.01, help='time between dumps')
+parser.add_argument(
+    '-s', dest='domain_factor', type=float, default=2.0, help='factor of domain size'
+)
+parser.add_argument(
+    '-f', dest='time_step_factor', type=float, default=0.35, help='time step factor'
+)
+parser.add_argument(
+    '-p', dest='nb_pc', type=int, default=1, help='number of predictor corrector steps >=0'
+)
+parser.add_argument(
+    '-u',
+    dest='is_unimat_interface',
+    action='store_true',
+    help='use unimaterial interface (default bimaterial interface with same materials)',
+)
+parser.add_argument('-r', dest='no_residual', action='store_true', help='remove residual friction')
 args = parser.parse_args()
 
 domain_factor = args.domain_factor
@@ -83,8 +88,9 @@ if args.no_residual:
 Gc = 0.5 * (tau_c - tau_r) * dc
 
 # mesh
-mesh = ug.mesh.SimpleMesh(Lx=length_x, Nx=nb_nodes_x,
-                          Lz=length_z, Nz=nb_nodes_z)  # need to use SimpleMesh because free surface (see below)
+mesh = ug.mesh.SimpleMesh(
+    Lx=length_x, Nx=nb_nodes_x, Lz=length_z, Nz=nb_nodes_z
+)  # need to use SimpleMesh because free surface (see below)
 
 # constitutive interface law
 law = ug.interface.LinearShearCohesiveLaw(mesh, Gc, tau_c, tau_r)
@@ -103,8 +109,7 @@ top_mat = ug.half_space.Material(E, nu, rho)
 top_mat.readPrecomputedKernels()
 bot_mat = ug.half_space.Material(E, nu, rho)
 bot_mat.readPrecomputedKernels()
-if (abs(top_mat.getCp() - Cp) > 1e-15 * Cp or
-        abs(top_mat.getCs() - Cs) > 1e-15 * Cs):
+if abs(top_mat.getCp() - Cp) > 1e-15 * Cp or abs(top_mat.getCs() - Cs) > 1e-15 * Cs:
     sys.exit(-1)
 
 # weak interface
@@ -121,8 +126,8 @@ interface.setTimeStep(time_step)
 
 # external loading
 interface.getLoad().setAllValuesTo(shear_load, 0)
-interface.getLoad().setAllValuesTo(0., 1)
-interface.getLoad().setAllValuesTo(0., 2)
+interface.getLoad().setAllValuesTo(0.0, 1)
+interface.getLoad().setAllValuesTo(0.0, 2)
 
 interface.init()
 
@@ -149,8 +154,9 @@ load[0, patch(length_x / 2.0, a0 / 2.0 + tol)] = 0.5 * (nuc_shear_load + shear_l
 load[0, patch(length_x / 2.0, a0 / 2.0 - tol)] = nuc_shear_load
 
 # infinite strength zone
-outside = ((np.abs(x - length_x / 2.0) > length_x_rpt / 2.0 - tol) |
-           (np.abs(z - length_z / 2.0) > length_z_rpt / 2.0 - tol))
+outside = (np.abs(x - length_x / 2.0) > length_x_rpt / 2.0 - tol) | (
+    np.abs(z - length_z / 2.0) > length_z_rpt / 2.0 - tol
+)
 Gamma_c[outside] = 1e24 * Gc
 tauc[outside] = 1e24 * tau_c
 
@@ -165,10 +171,12 @@ load[0, patch(center, a0 / 2.0 + tol)] = 0.5 * (weak_patch_shear_load + shear_lo
 load[0, patch(center, a0 / 2.0 - tol)] = weak_patch_shear_load
 
 # dumping
-bname = (f"TPV205_N{nb_nodes_x}"
-         f"_s{int(domain_factor)}.{int(math.fmod(domain_factor, 1) * 100)}"
-         f"_tf0.{int(time_step_factor * 100) // 10}{int(time_step_factor * 100) % 10}"
-         f"_pc{nb_pc}")
+bname = (
+    f"TPV205_N{nb_nodes_x}"
+    f"_s{int(domain_factor)}.{int(math.fmod(domain_factor, 1) * 100)}"
+    f"_tf0.{int(time_step_factor * 100) // 10}{int(time_step_factor * 100) % 10}"
+    f"_pc{nb_pc}"
+)
 if is_unimat_interface:
     bname += "_unimat"
 if args.no_residual:
@@ -224,8 +232,7 @@ for s in range(1, nb_time_steps + 1):
 
     # free surface: mirror the upper half of the fault onto the lower half
     if world_rank == mesh.getRoot():  # only works with SimpleMesh
-        for u, v in ([(u_top, v_top)] if is_unimat_interface
-                     else [(u_top, v_top), (u_bot, v_bot)]):
+        for u, v in [(u_top, v_top)] if is_unimat_interface else [(u_top, v_top), (u_bot, v_bot)]:
             u[0][:, jsym] = u[0][:, j]
             v[0][:, jsym] = v[0][:, j]
             u[2][:, jsym] = -u[2][:, j]
@@ -244,8 +251,11 @@ for s in range(1, nb_time_steps + 1):
     t3 = time.perf_counter()
 
     if world_rank == 0 and s % s_dump == 0:
-        print(f"{s:>{ww}}/{nb_time_steps:>{ww}}"
-              f"{round(t1 - t0, 6):>10g}{round(t2 - t1, 6):>10g}{round(t3 - t2, 6):>10g}", flush=True)
+        print(
+            f"{s:>{ww}}/{nb_time_steps:>{ww}}"
+            f"{round(t1 - t0, 6):>10g}{round(t2 - t1, 6):>10g}{round(t3 - t2, 6):>10g}",
+            flush=True,
+        )
 
 if world_rank == 0:
     print("Cleaning up...")

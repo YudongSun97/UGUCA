@@ -34,39 +34,39 @@ __BEGIN_UGUCA__
 
 /* -------------------------------------------------------------------------- */
 Interface::Interface(FFTableMesh & mesh,
-		     SpatialDirectionSet components,
-		     InterfaceLaw & law,
-		     const std::string & name) :
-  Dumper(mesh),
-  name(name),
-  mesh(mesh),
-  time_step(0.),
-  load(mesh,components,name+"_load"),
-  cohesion(mesh,components,name+"_cohesion"),
-  scratch_field(mesh,components,name+"_scratch"),
-  law(&law) {
-  
+                     SpatialDirectionSet components,
+                     InterfaceLaw & law,
+                     const std::string & name) :
+    Dumper(mesh),
+    name(name),
+    mesh(mesh),
+    time_step(0.),
+    load(mesh, components, name + "_load"),
+    cohesion(mesh, components, name + "_cohesion"),
+    scratch_field(mesh, components, name + "_scratch"),
+    law(&law) {
+
   this->law->setInterface(this);
 }
 
 /* -------------------------------------------------------------------------- */
 Interface::Interface(FFTableMesh & mesh,
-		     SpatialDirectionSet components,
-		     const std::string & name) :
-  Dumper(mesh),
-  name(name),
-  mesh(mesh),
-  time_step(0.),
-  load(mesh,components,name+"_load"),
-  cohesion(mesh,components,name+"_cohesion"),
-  scratch_field(mesh,components,name+"_scratch"),
-  law(NULL) {}
+                     SpatialDirectionSet components,
+                     const std::string & name) :
+    Dumper(mesh),
+    name(name),
+    mesh(mesh),
+    time_step(0.),
+    load(mesh, components, name + "_load"),
+    cohesion(mesh, components, name + "_cohesion"),
+    scratch_field(mesh, components, name + "_scratch"),
+    law(NULL) {}
 
 /* -------------------------------------------------------------------------- */
 void Interface::init(bool velocity_initial_conditions) {
 
   // initiate the convolutions in the half spaces
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->initConvolutions();
 
   for (int i = 0; i < this->nb_pc; ++i) {
@@ -81,7 +81,7 @@ void Interface::init(bool velocity_initial_conditions) {
     }
   }
 
-  this->computeInternal(false,false,_quasi_dynamic); // steady state starting point
+  this->computeInternal(false, false, _quasi_dynamic); // steady state starting point
   this->computeCohesion();
   this->computeResidual();
   if (!velocity_initial_conditions)
@@ -93,7 +93,7 @@ void Interface::initPredictorCorrector(int iterations) {
   this->nb_pc = iterations;
 
   if (iterations > 0) {
-    for (unsigned int i=0;i<this->half_spaces.size();++i) {
+    for (unsigned int i = 0; i < this->half_spaces.size(); ++i) {
       this->half_spaces[i]->initPredictorCorrector();
     }
   }
@@ -102,63 +102,63 @@ void Interface::initPredictorCorrector(int iterations) {
 /* -------------------------------------------------------------------------- */
 void Interface::setTimeStep(double time_step) {
   this->time_step = time_step;
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->setTimeStep(time_step);
 }
 
 /* -------------------------------------------------------------------------- */
 double Interface::getStableTimeStep() {
 
-  if (this->half_spaces.size()==2)
+  if (this->half_spaces.size() == 2)
     return std::min(this->half_spaces[0]->getStableTimeStep(),
-		    this->half_spaces[1]->getStableTimeStep());
+                    this->half_spaces[1]->getStableTimeStep());
   else
     return this->half_spaces[0]->getStableTimeStep();
 }
 
 /* -------------------------------------------------------------------------- */
 void Interface::computeDisplacement(bool predicting,
-				    unsigned int ts_factor) {
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+                                    unsigned int ts_factor) {
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->computeDisplacement(predicting, ts_factor);
 }
 
 /* -------------------------------------------------------------------------- */
 void Interface::computeInternal(bool predicting, bool correcting,
-				SolverMethod solver_method,
-				unsigned int ts_factor) {
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+                                SolverMethod solver_method,
+                                unsigned int ts_factor) {
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->computeInternal(predicting, correcting,
-					  solver_method, ts_factor);
+                                          solver_method, ts_factor);
 }
 
 /* -------------------------------------------------------------------------- */
 void Interface::computeResidual() {
   this->combineLoadAndCohesion(this->scratch_field);
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->computeResidual(this->scratch_field);
 }
 /* -------------------------------------------------------------------------- */
 void Interface::computeVelocity(bool predicting) {
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->computeVelocity(predicting);
 }
 
 /* -------------------------------------------------------------------------- */
 void Interface::updateVelocity() {
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->updateVelocity();
 }
 
 /* -------------------------------------------------------------------------- */
 void Interface::correctVelocity(bool last_step) {
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->correctVelocity(last_step);
 }
 
 /* -------------------------------------------------------------------------- */
 void Interface::advanceTimeStep(SolverMethod solver_method,
-				unsigned int ts_factor) {
+                                unsigned int ts_factor) {
 
   // predictor-corrector
   for (int i = 0; i < this->nb_pc; ++i) {
@@ -169,14 +169,14 @@ void Interface::advanceTimeStep(SolverMethod solver_method,
     // Predict
     // u* = u + v * dt
     this->computeDisplacement(true, ts_factor);
-    
+
     // f* -> compute cohesion -> tau_coh*
     this->computeCohesion(true, ts_factor);
     // tau_coh* -> compute residual -> tau_res*
     this->computeResidual();
     // tau_res* -> compute velocity -> v*
     this->computeVelocity(true);
-    
+
     // Correct
     // v** = (v + v*) / 2 ---> overwrite storage if reached last step
     this->correctVelocity(i == this->nb_pc - 1);
@@ -198,14 +198,14 @@ void Interface::computeCohesion(bool predicting, unsigned int ts_factor) {
 /* -------------------------------------------------------------------------- */
 void Interface::combineLoadAndCohesion(NodalField & load_and_cohesion) {
 
-  for (const auto& d : load_and_cohesion.getComponents()) {
+  for (const auto & d : load_and_cohesion.getComponents()) {
 
     // tau_0 - tau_coh
     double * load_and_cohesion_p = load_and_cohesion.data(d);
     double * coh_p = this->cohesion.data(d);
     double * load_p = this->load.data(d);
 
-    for (int n=0; n<this->mesh.getNbLocalNodes(); ++n) {
+    for (int n = 0; n < this->mesh.getNbLocalNodes(); ++n) {
       load_and_cohesion_p[n] = load_p[n] - coh_p[n];
     }
   }
@@ -230,9 +230,9 @@ void Interface::registerToRestart(Restart & restart) {
   restart.registerIO(this->load);
   restart.registerIO(this->scratch_field);
 
-  for (unsigned int i=0;i<this->half_spaces.size();++i)
+  for (unsigned int i = 0; i < this->half_spaces.size(); ++i)
     this->half_spaces[i]->registerToRestart(restart);
-  
+
   this->law->registerToRestart(restart);
 }
 

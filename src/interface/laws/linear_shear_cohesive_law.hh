@@ -46,19 +46,18 @@
 
 __BEGIN_UGUCA__
 
-class LinearShearCohesiveLaw : public InterfaceLaw
-{
+class LinearShearCohesiveLaw : public InterfaceLaw {
   /* ------------------------------------------------------------------------ */
   /* Constructors/Destructors                                                 */
   /* ------------------------------------------------------------------------ */
 public:
-  LinearShearCohesiveLaw(BaseMesh &mesh,
+  LinearShearCohesiveLaw(BaseMesh & mesh,
                          double Gc_default,
                          double tau_c_default,
                          double tau_r_default = 0.,
-                         const std::string &name = "lsclaw");
+                         const std::string & name = "lsclaw");
 
-  virtual ~LinearShearCohesiveLaw(){};
+  virtual ~LinearShearCohesiveLaw() {};
 
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
@@ -68,18 +67,18 @@ public:
       bool predicting = false, unsigned int ts_factor = 1.);
 
   // dumper function
-  virtual void registerDumpField(const std::string &field_name);
+  virtual void registerDumpField(const std::string & field_name);
 
   // restart
-  virtual void registerToRestart(Restart &restart);
+  virtual void registerToRestart(Restart & restart);
 
   /* ------------------------------------------------------------------------ */
   /* Accessors                                                                */
   /* ------------------------------------------------------------------------ */
 public:
-  NodalField &getGc() { return this->G_c; }
-  NodalField &getTauc() { return this->tau_c; }
-  NodalField &getTaur() { return this->tau_r; }
+  NodalField & getGc() { return this->G_c; }
+  NodalField & getTauc() { return this->tau_c; }
+  NodalField & getTaur() { return this->tau_r; }
 
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */

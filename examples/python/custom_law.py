@@ -1,8 +1,10 @@
 import sys
+
 sys.path.append('../../build/python/')
 
 import uguca as ug
 import numpy as np
+
 
 class CustomLaw(ug.interface.InterfaceLaw):
     """Linear slip-weakening cohesive law written in Python.
@@ -15,7 +17,6 @@ class CustomLaw(ug.interface.InterfaceLaw):
         self.tau_max = np.full(mesh.getNbLocalNodesAlloc(), tau_max)
         self.delta_c = np.full(mesh.getNbLocalNodesAlloc(), delta_c)
         self.gap = ug.mesh.NodalField(mesh, {ug.x, ug.y})
-
 
     def computeCohesiveForces(self, predicting, ts_factor):
         cohesion = self.getCohesion().array()
@@ -35,13 +36,14 @@ class CustomLaw(ug.interface.InterfaceLaw):
         shear_trac_norm = np.abs(cohesion[0, :])
 
         # cohesion[1] > 0 is an adhesive force, < 0 is a contact pressure
-        strength = self.tau_max * np.maximum(0., 1. - gap_norm / self.delta_c)
+        strength = self.tau_max * np.maximum(0.0, 1.0 - gap_norm / self.delta_c)
         cohesion[1, :] = np.minimum(cohesion[1, :], strength)
 
         # maximal shear cohesive force given by strength,
         # keep orientation of shear force
-        alpha = np.minimum(1., np.abs(strength / shear_trac_norm))
+        alpha = np.minimum(1.0, np.abs(strength / shear_trac_norm))
         cohesion[0, :] *= alpha
+
 
 # communicator for parallel simulation
 comm = ug.StaticCommunicatorMPI.getInstance()
@@ -49,7 +51,7 @@ world_rank = comm.whoAmI()
 
 # parameters (same as fracture_2d_example.in, but with a law written in Python)
 sim_name = 'custom_law_example'
-length = 1.
+length = 1.0
 nb_elements = 1024
 shear_load = 2e6
 normal_load = 1e6
@@ -90,7 +92,7 @@ interface.init()
 
 # heterogeneity for nucleation: decreased strength
 coords = mesh.getLocalCoords()
-law.tau_max[np.abs(coords[0, :] - length / 2.) < a0 / 2.] = 0.
+law.tau_max[np.abs(coords[0, :] - length / 2.0) < a0 / 2.0] = 0.0
 
 # dumping
 interface.initDump(sim_name, '.')

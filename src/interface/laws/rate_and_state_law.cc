@@ -51,35 +51,35 @@ __BEGIN_UGUCA__
 */
 
 RateAndStateLaw::RateAndStateLaw(
-       BaseMesh & mesh,
-       double a_default,
-       double b_default,
-       double Dc_default,
-       double V0,
-       double f0,
-       double theta_default,
-       EvolutionLaw evolution_law,
-       bool predictor_corrector,
-       double plate_velocity,
-       SpatialDirection slip_direction,
-       const std::string & name):
-  InterfaceLaw(mesh,name),
-  theta(mesh),
-  theta_pc(),  // not allocated
-  V(mesh),
-  iterations(mesh),
-  rel_error(mesh),
-  V0(V0),
-  f0(f0),
-  a(mesh),
-  b(mesh),
-  Dc(mesh),
-  predictor_corrector(predictor_corrector),
-  evolution_law(evolution_law),
-  Vplate(plate_velocity),
-  slip_direction(slip_direction),
-  Vw(), // not allocated
-  constant_pressure() // not allocated
+    BaseMesh & mesh,
+    double a_default,
+    double b_default,
+    double Dc_default,
+    double V0,
+    double f0,
+    double theta_default,
+    EvolutionLaw evolution_law,
+    bool predictor_corrector,
+    double plate_velocity,
+    SpatialDirection slip_direction,
+    const std::string & name) :
+    InterfaceLaw(mesh, name),
+    theta(mesh),
+    theta_pc(), // not allocated
+    V(mesh),
+    iterations(mesh),
+    rel_error(mesh),
+    V0(V0),
+    f0(f0),
+    a(mesh),
+    b(mesh),
+    Dc(mesh),
+    predictor_corrector(predictor_corrector),
+    evolution_law(evolution_law),
+    Vplate(plate_velocity),
+    slip_direction(slip_direction),
+    Vw(),               // not allocated
+    constant_pressure() // not allocated
 {
   this->theta.setAllValuesTo(theta_default);
   this->theta.setName(name + "_theta");
@@ -93,13 +93,11 @@ RateAndStateLaw::RateAndStateLaw(
   this->Dc.setAllValuesTo(Dc_default);
   this->Dc.setName(name + "_Dc");
 
-  if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening)
-  {
+  if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening) {
     this->Vw.resize(mesh, V.getComponents());
     this->Vw.setName(name + "_vw");
   }
-  if (predictor_corrector)
-  {
+  if (predictor_corrector) {
     this->theta_pc.resize(mesh, theta.getComponents());
     this->theta_pc.setName(name + "_pctheta");
   }
@@ -118,7 +116,7 @@ void RateAndStateLaw::init() {
   SpatialDirection other_shear_dir = slip_direction == _x ? _z : _x;
   bool checks_out = true;
   unsigned int nb = this->mesh.getNbLocalNodes();
-  const double *external_other = this->interface->getLoad().data(other_shear_dir);
+  const double * external_other = this->interface->getLoad().data(other_shear_dir);
   for (unsigned i = 0; i < nb; ++i) {
     if (external_other[i] != 0.0) {
       checks_out = false;
@@ -131,10 +129,8 @@ void RateAndStateLaw::init() {
     throw message;
   }
   // check fw for EvolutionLaw::SlipLawWithStrongRateWeakening
-  if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening)
-  {
-    if (fw < 0)
-    {
+  if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening) {
+    if (fw < 0) {
       std::string message =
           "[ERROR] fw needs to be set before init() when using "
           "EvolutionLaw::SlipLawWithStrongRateWeakening";
@@ -146,10 +142,9 @@ void RateAndStateLaw::init() {
 
 /* -------------------------------------------------------------------------- */
 void RateAndStateLaw::computeCohesiveForces(
-    bool predicting, unsigned int ts_factor)
-{
+    bool predicting, unsigned int ts_factor) {
 
-  NodalField &cohesion = this->interface->getCohesion();
+  NodalField & cohesion = this->interface->getCohesion();
 
   // find forces needed to close normal gap
   this->interface->closingNormalGapForce(cohesion, predicting, ts_factor);
@@ -159,26 +154,25 @@ void RateAndStateLaw::computeCohesiveForces(
   const double * cp = NULL;
   if (!this->constant_pressure.isInitialized()) {
     cp = cohesion.data(1);
-  }
-  else {
+  } else {
     cp = this->constant_pressure.data(1);
   }
-  
+
   // find force needed to maintain shear gap
   this->interface->maintainShearGapForce(cohesion);
 
   // interface properties
-  const HalfSpace &top = this->interface->getTop();
-  const HalfSpace &bot = this->interface->getBot();
-  const Material &mat_top = top.getMaterial();
-  const Material &mat_bot = bot.getMaterial();
+  const HalfSpace & top = this->interface->getTop();
+  const HalfSpace & bot = this->interface->getBot();
+  const Material & mat_top = top.getMaterial();
+  const Material & mat_bot = bot.getMaterial();
   double fact_top = mat_top.getCs() / mat_top.getShearModulus();
   double fact_bot = mat_bot.getCs() / mat_bot.getShearModulus();
   double fact_both = fact_top + fact_bot;
 
-  const NodalField &inttop = top.getInternal();
-  const NodalField &intbot = bot.getInternal();
-  const NodalField &ext = this->interface->getLoad();
+  const NodalField & inttop = top.getInternal();
+  const NodalField & intbot = bot.getInternal();
+  const NodalField & ext = this->interface->getLoad();
 
   NodalField gap_velo(this->mesh, cohesion.getComponents());
   // compute delta_dot: do not use v* here -- predicting = false
@@ -193,15 +187,11 @@ void RateAndStateLaw::computeCohesiveForces(
 
   // solve tau_coh using Newton-Raphson
   // V is then solved in Interface::advanceTimeStep()
-  for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i)
-  {
+  for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
     double Z;
-    if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening)
-    {
+    if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening) {
       Z = 0.5 / V0 * std::exp((*_theta)(i) / this->a(i));
-    }
-    else
-    {
+    } else {
       Z = 0.5 / V0 * std::exp((f0 + this->b(i) * std::log(V0 * (*_theta)(i) / this->Dc(i))) / this->a(i));
     }
 
@@ -215,8 +205,7 @@ void RateAndStateLaw::computeCohesiveForces(
     unsigned iter = 0;
     unsigned sign_change_count = 0;
     // Newton-Raphson
-    do
-    {
+    do {
       ++iter;
       tau = this->a(i) * std::abs(cp[i]) * std::asinh(Z * (v_prev + Vplate));
       dtau = this->a(i) * std::abs(cp[i]) * Z / std::sqrt(1.0 + Z * Z * (v_prev + Vplate) * (v_prev + Vplate));
@@ -229,23 +218,18 @@ void RateAndStateLaw::computeCohesiveForces(
       // set v to 0 (Vp) and continue the iterations
       if ((v_prev + Vplate) * (v + Vplate) < 0)
         ++sign_change_count;
-      if (sign_change_count >= 4)
-      {
+      if (sign_change_count >= 4) {
         v = -Vplate;
         sign_change_count = 0;
         rel_change = 1.0;
       }
-      if (!std::isfinite(v))
-      {
+      if (!std::isfinite(v)) {
         v = -Vplate;
         rel_change = 1.0;
-      }
-      else if (!std::isfinite(rel_change))
-      {
+      } else if (!std::isfinite(rel_change)) {
         rel_change = 1.0;
       }
-      if (!std::isfinite(v))
-      {
+      if (!std::isfinite(v)) {
         v = -Vplate;
         rel_change = 1;
       }
@@ -253,8 +237,7 @@ void RateAndStateLaw::computeCohesiveForces(
         rel_change = 1.0;
       v_prev = v;
     } while ((rel_change > rel_tol && iter < max_iter) || iter < min_iter);
-    if (iter == max_iter)
-    {
+    if (iter == max_iter) {
       throw std::runtime_error("Newton-Raphson not converged in RateAndStateLaw::computeCohesiveForces");
     }
     tau = this->a(i) * std::abs(cp[i]) * std::asinh(Z * (v + Vplate));
@@ -266,8 +249,8 @@ void RateAndStateLaw::computeCohesiveForces(
 
 /* -------------------------------------------------------------------------- */
 void RateAndStateLaw::computeTheta(NodalField & target,
-				   NodalField & delta_dot,
-          unsigned int ts_factor) {
+                                   NodalField & delta_dot,
+                                   unsigned int ts_factor) {
 
   double dt = this->interface->getTimeStep();
 
@@ -275,8 +258,7 @@ void RateAndStateLaw::computeTheta(NodalField & target,
     case EvolutionLaw::AgingLaw: {
       for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
         double v_i = std::abs(delta_dot(i) + Vplate);
-        v_i = std::isfinite(v_i) ?
-          std::max(v_i, this->Vguard) : this->Vguard;
+        v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
         // assuming constant v within time step:
         double D = exp(-v_i * dt * ts_factor / this->Dc(i));
         target(i) = this->theta(i) * D + this->Dc(i) / v_i * (1.0 - D);
@@ -288,8 +270,7 @@ void RateAndStateLaw::computeTheta(NodalField & target,
     case EvolutionLaw::SlipLaw: {
       for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
         double v_i = std::abs(delta_dot(i) + Vplate);
-        v_i = std::isfinite(v_i) ?
-          std::max(v_i, this->Vguard) : this->Vguard;
+        v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
         // assuming constant v within time step:
         double D = exp(-v_i * dt * ts_factor / this->Dc(i));
         target(i) = this->Dc(i) / v_i * pow(v_i * this->theta(i) / this->Dc(i), D);
@@ -307,7 +288,7 @@ void RateAndStateLaw::computeTheta(NodalField & target,
         double f_ss_i =
             fw + (f_LV_i - fw) / std::pow(1 + std::pow(v_i / this->Vw(i), 8.0), 0.125);
         double theta_ss_i = this->a(i) * std::log(2.0 * V0 / v_i *
-						  std::sinh(f_ss_i / this->a(i)));
+                                                  std::sinh(f_ss_i / this->a(i)));
         double D = exp(-v_i * dt * ts_factor / this->Dc(i));
         target(i) = D * this->theta(i) + (1.0 - D) * theta_ss_i;
       }
@@ -321,48 +302,40 @@ void RateAndStateLaw::computeTheta(NodalField & target,
 }
 
 /* -------------------------------------------------------------------------- */
-void RateAndStateLaw::registerDumpField(const std::string &field_name)
-{
+void RateAndStateLaw::registerDumpField(const std::string & field_name) {
   // theta
-  if (field_name == "theta")
-  {
+  if (field_name == "theta") {
     this->interface->registerIO(field_name,
                                 this->theta);
   }
   // iterations
-  else if (field_name == "iterations")
-  {
+  else if (field_name == "iterations") {
     this->interface->registerIO(field_name,
                                 this->iterations);
   }
   // rel_error in Newton-Raphson
-  else if (field_name == "rel_error")
-  {
+  else if (field_name == "rel_error") {
     this->interface->registerIO(field_name,
                                 this->rel_error);
   }
   // a
-  else if (field_name == "a")
-  {
+  else if (field_name == "a") {
     this->interface->registerIO(field_name,
                                 this->a);
   }
   // b
-  else if (field_name == "b")
-  {
+  else if (field_name == "b") {
     this->interface->registerIO(field_name,
                                 this->b);
   }
   // do not know this field
-  else
-  {
+  else {
     InterfaceLaw::registerDumpField(field_name);
   }
 }
 
 /* -------------------------------------------------------------------------- */
-void RateAndStateLaw::registerToRestart(Restart &restart)
-{
+void RateAndStateLaw::registerToRestart(Restart & restart) {
 
   restart.registerIO(this->theta);
   restart.registerIO(this->theta_pc);
@@ -376,23 +349,19 @@ void RateAndStateLaw::registerToRestart(Restart &restart)
 }
 
 /* -------------------------------------------------------------------------- */
-NodalField &RateAndStateLaw::getVw()
-{
+NodalField & RateAndStateLaw::getVw() {
   if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening)
     return this->Vw;
-  else
-  {
+  else {
     throw std::runtime_error(
         "Vw is only used in EvolutionLaw::SlipLawWithStrongRateWeakening");
   }
 }
 
-void RateAndStateLaw::setFw(double fw)
-{
+void RateAndStateLaw::setFw(double fw) {
   if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening)
     this->fw = fw;
-  else
-  {
+  else {
     throw std::runtime_error(
         "fw is only used in EvolutionLaw::SlipLawWithStrongRateWeakening");
   }

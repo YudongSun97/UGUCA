@@ -36,7 +36,7 @@
 
 using namespace uguca;
 
-int main(){
+int main() {
 
   std::cout << "start test: limited_history" << std::endl;
 
@@ -52,8 +52,8 @@ int main(){
   std::cout << "size correct -> success" << std::endl;
 
   double add1 = 2;
-  for (int i=0; i<add1; ++i) {
-    fftw_complex tmp = {double(i)+1, 0};
+  for (int i = 0; i < add1; ++i) {
+    fftw_complex tmp = {double(i) + 1, 0};
     lh1.addCurrentValue(tmp);
   }
 
@@ -65,8 +65,8 @@ int main(){
   std::cout << "nb history correct -> success" << std::endl;
 
   double add2 = 3;
-  for (int i=0; i<add2; ++i) {
-    fftw_complex tmp = {add1+double(i)+1, 0};
+  for (int i = 0; i < add2; ++i) {
+    fftw_complex tmp = {add1 + double(i) + 1, 0};
     lh1.addCurrentValue(tmp);
   }
 
@@ -78,40 +78,40 @@ int main(){
   std::cout << "nb history correct -> success" << std::endl;
 
   std::cout << "check index position" << std::endl;
-  if (lh1.getIndexNow() != 2*size-add1-add2) {
+  if (lh1.getIndexNow() != 2 * size - add1 - add2) {
     std::cerr << "index position wrong: " << lh1.getIndexNow() << std::endl;
     return 1; //failure
   }
   std::cout << "index position correct -> success" << std::endl;
 
   std::cout << "check history" << std::endl;
-  for (unsigned int i=0; i<lh1.getNbHistoryPoints(); ++i) {
-    double val = add1+add2-i;
+  for (unsigned int i = 0; i < lh1.getNbHistoryPoints(); ++i) {
+    double val = add1 + add2 - i;
     if (lh1.at(i) != val) {
       std::cerr << "wrong history value (" << val << "): "
-		<< lh1.at(i) << std::endl;
+                << lh1.at(i) << std::endl;
       return 1; // failure
     }
   }
   std::cout << "history correct -> success" << std::endl;
 
   std::cout << "check change size of ModalLimitedHistory" << std::endl;
-  lh1.resize(size*2);
-  
+  lh1.resize(size * 2);
+
   // check if history still correct
-  for (unsigned int i=0; i<lh1.getNbHistoryPoints(); ++i) {
-    double val = add1+add2-i;
+  for (unsigned int i = 0; i < lh1.getNbHistoryPoints(); ++i) {
+    double val = add1 + add2 - i;
     if (lh1.at(i) != val) {
       std::cerr << "wrong history value (" << val << "): "
-		<< lh1.at(i) << std::endl;
+                << lh1.at(i) << std::endl;
       return 1; // failure
     }
   }
   std::cout << "change size -> success" << std::endl;
-  
+
   std::cout << "check change current value" << std::endl;
   double val = 102;
-  fftw_complex cval = {val,0};
+  fftw_complex cval = {val, 0};
   lh1.changeCurrentValue(cval);
   if (lh1.at(0) != val) {
     std::cerr << "change current value wrong: " << lh1.at(0) << std::endl;
