@@ -60,6 +60,11 @@ You may run an example simulation by following these steps
 4. visualize result (you need Python) _e.g._ `./basic_example_plot.py`
 
 
+**Python interface**:
+
+uguca can also be used from Python, see [python/README.md](python/README.md).
+
+
 ## Documentation
 
 Detailed information can be found in the [online documentation](https://uguca.gitlab.io/uguca/)
