@@ -1,7 +1,3 @@
-import sys
-
-sys.path.append('../../build/python/')
-
 import uguca as ug
 import numpy as np
 
