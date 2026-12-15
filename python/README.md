@@ -27,8 +27,9 @@ uv add ./uguca           # or: pip install ./uguca
 
 To get a newer uguca later: `git submodule update --remote uguca`, then `uv sync --reinstall-package uguca`.
 
-> **Note:** the default path of the precomputed kernels points to the `kernels/` folder of the source,
-> so install uguca from a source folder that stays in place (submodule or clone).
+> **Note:** the precomputed kernels are installed with the package, so `readPrecomputedKernels()`
+> finds them whatever the install (submodule, clone or git URL). To use other kernels, pass their
+> folder: `material.readPrecomputedKernels("/path/to/kernels/")`.
 
 ### Inside the uguca repository (development)
 
