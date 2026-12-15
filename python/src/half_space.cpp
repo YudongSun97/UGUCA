@@ -1,7 +1,11 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/trampoline.h>
+#include <nanobind/stl/optional.h>
 #include <nanobind/stl/set.h>
 #include <nanobind/stl/string.h>
+
+#include <fstream>
+#include <optional>
 
 #include "half_space.hh"
 #include "material.hh"
@@ -29,6 +33,18 @@ public:
   }
 };
 
+// default folder of the precomputed kernels: the kernels installed with the Python package, next
+// to this module (pip install, uv add), or else the source folder (manual CMake build), found
+// when the kernels are read and not when the module is compiled
+static std::string defaultKernelPath() {
+  std::string module_file =
+      nb::cast<std::string>(nb::module_::import_("uguca.puguca").attr("__file__"));
+  std::string package_kernels = module_file.substr(0, module_file.find_last_of('/') + 1) + "kernels/";
+  if (std::ifstream(package_kernels + "h22.txt").good())
+    return package_kernels;
+  return global_kernel_path;
+}
+
 void wrapHalfSpace(nb::module_ & mod) {
 
   nb::class_<Material>(mod, "Material")
@@ -37,8 +53,12 @@ void wrapHalfSpace(nb::module_ & mod) {
       .def("getCp", &Material::getCp)
       .def("getCs", &Material::getCs)
       .def("getCr", &Material::getCr)
-      .def("readPrecomputedKernels", &Material::readPrecomputedKernels,
-           nb::arg("path").sig("...") = global_kernel_path);
+      .def(
+          "readPrecomputedKernels",
+          [](Material & self, std::optional<std::string> path) {
+            self.readPrecomputedKernels(path ? *path : defaultKernelPath());
+          },
+          nb::arg("path") = nb::none());
 
   nb::class_<HalfSpace, PyHalfSpace>(mod, "HalfSpace")
       .def(nb::init<Material &, FFTableMesh &, int, SpatialDirectionSet,
