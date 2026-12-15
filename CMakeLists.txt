@@ -232,4 +232,7 @@ if(UCA_PYTHON)
   install(TARGETS puguca LIBRARY DESTINATION uguca)
   install(DIRECTORY ${CMAKE_BINARY_DIR}/python/uguca/puguca DESTINATION uguca
           FILES_MATCHING PATTERN "*.pyi")
+  # the precomputed kernels, so that the installed package does not need the source folder
+  install(DIRECTORY ${PROJECT_SOURCE_DIR}/kernels/ DESTINATION uguca/kernels
+          FILES_MATCHING PATTERN "*.txt" PATTERN "__pycache__" EXCLUDE)
 endif(UCA_PYTHON)
