@@ -138,10 +138,9 @@ void HalfSpace::computeResidual(NodalField & external) {
 }
 
 /* -------------------------------------------------------------------------- */
-void HalfSpace::computeVelocity(bool predicting) {
-  this->computeVelocity(predicting ? this->velo_pc : this->velo);
+void HalfSpace::computeVelocity(bool predicting, float bi, float be) {
+  this->computeVelocity(predicting ? this->velo_pc : this->velo, bi, be);
 }
-
 /* -------------------------------------------------------------------------- */
 void HalfSpace::updateVelocity() {
   for (int d = 0; d < this->mesh.getDim(); ++d) {
@@ -179,7 +178,7 @@ void HalfSpace::correctVelocity(NodalField & velo_n,
 // velocity = cs / mu       * residual (for in-plane shear components)
 // velocity = cs / mu / eta * residual (for normal component)
 // velocity = cs / mu       * residual (for out-of-plane shear components)
-void HalfSpace::computeVelocity(NodalField & _velo) {
+void HalfSpace::computeVelocity(NodalField & _velo, float bi, float be) {
   double mu = this->material->getShearModulus();
   double Cs = this->material->getCs();
   double Cp = this->material->getCp();
@@ -190,7 +189,7 @@ void HalfSpace::computeVelocity(NodalField & _velo) {
     double * res_p = this->residual.storage(d);
     double eta_d = eta[d];
 
-    for (int n=0; n<_velo.getNbNodes(); ++n)
+    for (int n=int(bi*_velo.getNbNodes()); n<int(be*_velo.getNbNodes()); ++n)
       velo_p[n] = Cs / mu / eta_d * res_p[n];
   }
 }

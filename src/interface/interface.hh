@@ -68,13 +68,13 @@ public:
   virtual double getStableTimeStep();
 
   // initiate interface model and half spaces
-  virtual void init(bool velocity_initial_conditions = false);
+  virtual void init(bool velocity_initial_conditions = false, float bi=0., float be=1.);
 
   // initiate predictor-corrector stratch memory
   virtual void initPredictorCorrector(int iterations = 1);
 
   // iteration of advancing one time step
-  virtual void advanceTimeStep(bool dynamic=true);
+  virtual void advanceTimeStep(bool dynamic=true, float bi=0., float be=1.);
 
   // functions used during time stepping for each half-space
   virtual void computeDisplacement(bool predicting = false);
@@ -83,7 +83,7 @@ public:
 			       bool dynamic = true);
   virtual void computeCohesion(bool predicting = false);
   virtual void computeResidual();
-  virtual void computeVelocity(bool predicting = false);
+  virtual void computeVelocity(bool predicting = false, float bi=0., float be=1.);
 
   // functions used during predictor-corrector time stepping
   virtual void updateVelocity();
@@ -159,6 +159,7 @@ protected:
 
   // interface law: cohesive law and contact/friction law
   InterfaceLaw * law;
+
 };
 
 __END_UGUCA__

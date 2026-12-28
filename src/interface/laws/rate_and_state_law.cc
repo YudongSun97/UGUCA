@@ -56,7 +56,8 @@ RateAndStateLaw::RateAndStateLaw(
        double b_default,
        double Dc_default,
        double V0,
-       double f0,
+       //double f0,
+       double f0_default,		//Yudong Oct 7 2024 
        double theta_default,
        EvolutionLaw evolution_law,
        bool predictor_corrector,
@@ -69,10 +70,11 @@ RateAndStateLaw::RateAndStateLaw(
   iterations(mesh,name+"_iter"),
   rel_error(mesh,name+"_rel_error"),
   V0(V0),
-  f0(f0),
+  //f0(f0),
+  f0(mesh,name+"_f0"),			//Yudong Oct 7 2024
   a(mesh,name+"_a"),
   b(mesh,name+"_b"),
-  Dc(mesh,name+"_Dc"),
+  Dc(mesh,name+"_Dc"),	
   predictor_corrector(predictor_corrector),
   evolution_law(evolution_law),
   Vplate(plate_velocity),
@@ -82,6 +84,7 @@ RateAndStateLaw::RateAndStateLaw(
   this->a.setAllValuesTo(a_default);
   this->b.setAllValuesTo(b_default);
   this->Dc.setAllValuesTo(Dc_default);
+  this->f0.setAllValuesTo(f0_default);		//Yudong Oct 7 2024
 
   if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening) {
     this->Vw.init(mesh);
@@ -150,6 +153,7 @@ void RateAndStateLaw::computeCohesiveForces(NodalField & cohesion,
   const double *a_p = this->a.storage();
   const double *b_p = this->b.storage();
   const double *Dc_p = this->Dc.storage();
+  const double *f0_p = this->f0.storage();		//Yudong Oct 7 2024
   const double *int0top_p = top.getInternal().storage(0);
   const double *int0bot_p = bot.getInternal().storage(0);
   const double *ext0_p = this->interface->getLoad().storage(0);
@@ -177,7 +181,7 @@ void RateAndStateLaw::computeCohesiveForces(NodalField & cohesion,
     if (evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening){
       Z = 0.5 / V0 * std::exp(theta_p[i] / a_p[i]);
     } else {
-      Z = 0.5 / V0 * std::exp((f0 + b_p[i] * std::log(V0 * theta_p[i] / Dc_p[i])) / a_p[i]);
+      Z = 0.5 / V0 * std::exp((f0_p[i] + b_p[i] * std::log(V0 * theta_p[i] / Dc_p[i])) / a_p[i]);
     }
 
     // initial guess
@@ -238,6 +242,7 @@ void RateAndStateLaw::computeTheta(NodalFieldComponent & target,
 
   const double *theta_p = this->theta.storage();
   const double *Dc_p = this->Dc.storage();
+  const double *f0_p = this->f0.storage();		//Yudong Oct 7 2024
   const double *a_p = this->a.storage();
   const double *b_p = this->b.storage();
 
@@ -277,7 +282,7 @@ void RateAndStateLaw::computeTheta(NodalFieldComponent & target,
       for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
         double v_i = std::abs(v_p[i] + Vplate);
         v_i = std::isfinite(v_i) ? std::max(v_i, this->Vguard) : this->Vguard;
-        double f_LV_i = f0 - (b_p[i] - a_p[i]) * std::log(v_i / V0);
+        double f_LV_i = f0_p[i] - (b_p[i] - a_p[i]) * std::log(v_i / V0);
         double f_ss_i =
             fw + (f_LV_i - fw) / std::pow(1 + std::pow(v_i / Vw_p[i], 8.0), 0.125);
         double theta_ss_i = a_p[i] * std::log(2.0 * V0 / v_i *
@@ -337,6 +342,7 @@ void RateAndStateLaw::registerToRestart(Restart & restart) {
   restart.registerIO(this->a);
   restart.registerIO(this->b);
   restart.registerIO(this->Dc);
+  restart.registerIO(this->f0);		//Yudong Oct 7 2024
   restart.registerIO(this->Vw);
   
   InterfaceLaw::registerToRestart(restart);

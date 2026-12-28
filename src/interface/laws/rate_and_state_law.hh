@@ -60,7 +60,8 @@ public:
        double b_default,
        double Dc_default,
        double V0,
-       double f0,
+       //double f0,
+       double f0_default,		//Yudong Oct 7 2024
        double theta_default,
        EvolutionLaw evolution_law = EvolutionLaw::AgingLaw,
        bool predictor_corrector = true,
@@ -95,6 +96,7 @@ public:
   NodalFieldComponent & getA() { return this->a; };
   NodalFieldComponent & getB() { return this->b; };
   NodalFieldComponent & getVw();    // for slip law with strong rate weakening
+  NodalFieldComponent & getf0() { return this->f0; };				//Yudong Oct 7 2024
   void setFw(double fw);  // for slip law with strong rate weakening
 
   /* ------------------------------------------------------------------------ */
@@ -109,10 +111,11 @@ public:
   NodalFieldComponent rel_error;      // for Newton-Raphson algorithm debugging
   // NodalField * abs_error;          // for Newton-Raphson algorithm debugging
   double V0;                          // reference slip rate
-  double f0;                          // reference parameter
+  //double f0;                          // reference parameter			//Yudong Oct 7 2024
   NodalFieldComponent a;              // friction parameter
   NodalFieldComponent b;              // friction parameter
   NodalFieldComponent Dc;             // friction parameter
+  NodalFieldComponent f0;	      // friction parameter 				//Yudong Oct 7 2024
   bool predictor_corrector;           // indicates whether predictor-corrector is activated
   EvolutionLaw evolution_law;         // indicates which state evolution law to use
   double Vguard = 1.0e-20;            // minimum absolute velocity

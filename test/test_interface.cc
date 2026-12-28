@@ -71,7 +71,7 @@ public:
   void computeResidual(NodalField &) {
     computeResidualCalled = true;
   }
-  void computeVelocity(bool = false) {
+  void computeVelocity(bool = false, float = 0., float = 1.) {
     computeVelocityCalled = true;
   }
   void forwardFFT(bool = false) {

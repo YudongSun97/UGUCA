@@ -68,7 +68,7 @@ public:
 			       bool correcting = false,
 			       bool dynamic = true);
   virtual void computeResidual(NodalField & external);
-  virtual void computeVelocity(bool predicting = false);
+  virtual void computeVelocity(bool predicting = false, float bi=0., float be=1.);
 
   // init convolutions
   virtual void initConvolutions() {}
@@ -104,7 +104,8 @@ private:
   void computeDisplacement(NodalField & disp,
 			   NodalField & velo,
 			   NodalField & target);
-  void computeVelocity(NodalField & _velo);
+  void computeVelocity(NodalField & _velo, float bi=0., float be=1.);
+  
   void correctVelocity(NodalField & velo_n,
 		       NodalField & velo_pc,
 		       NodalField & target);

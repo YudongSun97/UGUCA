@@ -44,7 +44,6 @@ Interface::Interface(FFTableMesh & mesh,
   cohesion(mesh,name+"_cohesion"),
   scratch_field(mesh,name+"_scratch"),
   law(&law) {
-  
   this->law->setInterface(this);
 }
 
@@ -61,7 +60,7 @@ Interface::Interface(FFTableMesh & mesh,
   law(NULL) {}
 
 /* -------------------------------------------------------------------------- */
-void Interface::init(bool velocity_initial_conditions) {
+void Interface::init(bool velocity_initial_conditions, float bi, float be) {
 
   // initiate the convolutions in the half spaces
   for (unsigned int i=0;i<this->half_spaces.size();++i)
@@ -74,7 +73,7 @@ void Interface::init(bool velocity_initial_conditions) {
     this->computeCohesion(true);
     this->computeResidual();
     if (!velocity_initial_conditions) {
-      this->computeVelocity(true);
+      this->computeVelocity(true, bi, be);
       this->correctVelocity(i == this->nb_pc - 1);
     }
   }
@@ -83,7 +82,7 @@ void Interface::init(bool velocity_initial_conditions) {
   this->computeCohesion();
   this->computeResidual();
   if (!velocity_initial_conditions)
-    this->computeVelocity();
+    this->computeVelocity(false, bi, be);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -133,9 +132,9 @@ void Interface::computeResidual() {
     this->half_spaces[i]->computeResidual(this->scratch_field);
 }
 /* -------------------------------------------------------------------------- */
-void Interface::computeVelocity(bool predicting) {
+void Interface::computeVelocity(bool predicting, float bi, float be) {
   for (unsigned int i=0;i<this->half_spaces.size();++i)
-    this->half_spaces[i]->computeVelocity(predicting);
+    this->half_spaces[i]->computeVelocity(predicting, bi, be);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -151,7 +150,7 @@ void Interface::correctVelocity(bool last_step) {
 }
 
 /* -------------------------------------------------------------------------- */
-void Interface::advanceTimeStep(bool dynamic) {
+void Interface::advanceTimeStep(bool dynamic, float bi,float be) {
 
   // predictor-corrector
   for (int i = 0; i < this->nb_pc; ++i) {
@@ -168,7 +167,7 @@ void Interface::advanceTimeStep(bool dynamic) {
     // tau_coh* -> compute residual -> tau_res*
     this->computeResidual();
     // tau_res* -> compute velocity -> v*
-    this->computeVelocity(true);
+    this->computeVelocity(true, bi, be);
     
     // Correct
     // v** = (v + v*) / 2 ---> overwrite storage if reached last step
@@ -180,7 +179,7 @@ void Interface::advanceTimeStep(bool dynamic) {
   this->computeInternal(false,false,dynamic);
   this->computeCohesion();
   this->computeResidual();
-  this->computeVelocity();
+  this->computeVelocity(false, bi, be);
 }
 
 /* -------------------------------------------------------------------------- */
