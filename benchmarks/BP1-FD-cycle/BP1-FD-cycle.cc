@@ -340,6 +340,19 @@ int main(int argc, char * argv[]) {
     return ok;
   };
 
+  // FD slip rate from the friction law, V = sinh(tau/(a sigma)) / Z(theta).
+  // The half-space velocity v = cs/mu (load + internal - tau) suffers from
+  // cancellation for locked nodes (|V| << 1e-12 m/s); inverting the friction
+  // law with the cohesion tau computed by RateAndStateLaw is well conditioned.
+  auto fdSlipRate = [&](int i) {
+    if (!fric[i]) return V_p;
+    double x = cohesion(i, _z) / (a[i] * sigma_n);
+    double lnZ = (f0 + b[i] * std::log(V0 * theta_law(i) / Dc)) / a[i] - std::log(2.0 * V0);
+    double ax = std::abs(x);
+    double v = (ax > 20.0) ? std::exp(ax - std::log(2.0) - lnZ) : std::sinh(ax) / std::exp(lnZ);
+    return std::copysign(v, x);
+  };
+
   auto mirror = [&](std::vector<double> & f) {
     for (int i = N / 2; i < nn; ++i) f[N - 1 - i] = f[i];
   };
@@ -359,7 +372,7 @@ int main(int argc, char * argv[]) {
       if (mode == 0) {
         uu = u[i]; vv = V[i]; tt = tau[i]; th_i = th[i];
       } else {
-        uu = u_top(i, _z); vv = 2.0 * v_top(i, _z); tt = cohesion(i, _z); th_i = theta_law(i);
+        uu = u_top(i, _z); vv = fdSlipRate(i); tt = cohesion(i, _z); th_i = theta_law(i);
         if (!fric[i]) tt = tau0 + internal(i, _z) - eta * vv;
       }
       slip[i] = 2.0 * uu;
@@ -543,7 +556,7 @@ int main(int argc, char * argv[]) {
       ++fd_count;
       double vm = 0;
       for (int i = 0; i < nn; ++i)
-        if (fric[i]) vm = std::max(vm, std::abs(2.0 * v_top(i, _z)));
+        if (fric[i]) vm = std::max(vm, std::abs(fdSlipRate(i)));
       comm->broadcast(&vm, 1, root);
       if (!std::isfinite(vm)) throw std::runtime_error("FD: non-finite slip rate");
       vmax_now = vm;
@@ -568,7 +581,7 @@ int main(int argc, char * argv[]) {
         for (int i = 0; i < nn; ++i) {
           u[i] = u_top(i, _z);
           th[i] = theta_law(i);
-          V[i] = fric[i] ? 2.0 * v_top(i, _z) : V_p;
+          V[i] = fdSlipRate(i); // initial guess for the QD solve
         }
         evalQD(u, th, k1u, k1t, V, tau, V);
         vmax_now = vmaxOf(V);
