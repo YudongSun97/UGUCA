@@ -13,6 +13,10 @@
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
  *
+ * Modified by Yudong Sun:
+ *   2024-10-07: f0 is a per-node field (f0_default, getf0()).
+ *   See MODIFICATIONS.md for details.
+ *
  * This file is part of uguca.
  *
  * uguca is free software: you can redistribute it and/or modify

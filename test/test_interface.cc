@@ -13,6 +13,11 @@
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
  *
+ * Modified by Yudong Sun:
+ *   2026-12-28: mock HalfSpace::computeVelocity follows the new
+ *   (predicting, bi, be) signature.
+ *   See MODIFICATIONS.md for details.
+ *
  * This file is part of uguca.
  *
  * uguca is free software: you can redistribute it and/or modify

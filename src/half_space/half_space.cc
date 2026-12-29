@@ -13,6 +13,10 @@
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
  *
+ * Modified by Yudong Sun:
+ *   2023-07-28: computeVelocity takes an optional node range (bi, be).
+ *   See MODIFICATIONS.md for details.
+ *
  * This file is part of uguca.
  *
  * uguca is free software: you can redistribute it and/or modify
