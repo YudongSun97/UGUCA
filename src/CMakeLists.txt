@@ -73,6 +73,7 @@ set(UGUCA_HEADER
   interface/bimat_interface.hh
   interface/defrig_interface.hh
   interface/unimat_shear_interface.hh
+  interface/earthquake_cycle_solver.hh
 
   # interface laws
   interface/laws/interface_law.hh
@@ -130,6 +131,7 @@ set(UGUCA_SRC
   interface/bimat_interface.cc
   interface/defrig_interface.cc
   interface/unimat_shear_interface.cc
+  interface/earthquake_cycle_solver.cc
 
   # interface laws
   interface/laws/interface_law.cc

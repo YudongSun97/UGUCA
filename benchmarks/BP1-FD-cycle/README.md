@@ -10,6 +10,10 @@ Modified by Yudong Sun (branch `cycle-dev`, based on upstream `main` 9515f1f).
 
 ## Method
 
+The solver is the library class `EarthquakeCycleSolver`
+(`src/interface/earthquake_cycle_solver.{hh,cc}`); this driver only sets up
+BP1-FD and writes SEAS output.
+
 | phase | solver | time step |
 |---|---|---|
 | interseismic / nucleation / postseismic (QD) | static elastic convolution (`HalfSpaceAdaptive`, `_quasi_dynamic`) + radiation damping `eta = mu/(2 cs)` | adaptive explicit RK 2(3) (Bogacki–Shampine) with FDRA's step-size control |
@@ -38,11 +42,43 @@ Modified by Yudong Sun (branch `cycle-dev`, based on upstream `main` 9515f1f).
   depths are `(j + 1/2) dx`. Below `Wf = 40 km` the slip rate is imposed
   (`Vp`). Default `N = 16384`, `dx = 25 m` → fault half-length 204.8 km.
 
+## Using EarthquakeCycleSolver in another problem
+
+```cpp
+UnimatShearInterface interface(mesh, {_z}, mat, law, _adaptive);
+// ... set load, constant pressure, a, b, Dc, initial velocity ...
+interface.setTimeStep(0.35 * interface.getStableTimeStep()); // FD time step
+law.init();
+interface.init(true);
+// set the initial theta here: Interface::init() advances theta by one dt
+EarthquakeCycleSolver solver(mesh, interface, law);
+solver.setRelTol(1e-6);
+solver.setSwitchThresholds(1e-3, 5e-4);
+solver.setMaxQDTimeStep(0.1 * 3.1536e7);
+solver.setMirrorSymmetry(true);            // optional free surface
+solver.imposeSlipRate(i, Vp);              // optional loading nodes
+solver.init();
+while (solver.getTime() < tf) {
+  solver.advance(tf);
+  // solver.getMode(), hasSwitched(), getSlip(), getSlipRate(),
+  // getShearStress(), getTheta(), getMaxSlipRate() ...
+}
+```
+
+Supported: `UnimatShearInterface` (`_adaptive`), `RateAndStateLaw`
+(regularized; aging or slip law; zero plate velocity) with constant contact
+pressure, slip along `_x` (mode II) or `_z` (mode III). MPI: all ranks call
+the same methods; nodal data live on the mesh root.
+
+Note: UGUCA plans FFTs with `FFTW_MEASURE`, so repeated runs differ at
+round-off level (relative ~1e-12 after a few steps), which slightly shifts
+event times (~1e-13 relative) between runs.
+
 ## Run
 
 ```
 BP1-FD-cycle [-N 16384] [-d 25] [-T 1500] [-r 1e-6] [-o 1e-3] [-O 5e-4]
-             [-f 0.35] [-m 0.1] [-s L] [-w prefix]
+             [-f 0.35] [-m 0.1] [-s L] [-p 0.1] [-w prefix]
 mpirun -n 16 ./BP1-FD-cycle -w bp1
 ```
 

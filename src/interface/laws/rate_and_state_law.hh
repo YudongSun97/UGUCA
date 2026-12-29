@@ -12,6 +12,8 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: read-only accessors (Dc, V0, f0, plate velocity,
+ *   evolution law, slip direction) used by EarthquakeCycleSolver.
  *
  * This file is part of uguca.
  *
@@ -96,6 +98,12 @@ public:
   NodalField & getTheta() { return this->theta; };
   NodalField & getA() { return this->a; };
   NodalField & getB() { return this->b; };
+  NodalField & getDc() { return this->Dc; };
+  double getV0() const { return this->V0; };
+  double getF0() const { return this->f0; };
+  double getPlateVelocity() const { return this->Vplate; };
+  EvolutionLaw getEvolutionLaw() const { return this->evolution_law; };
+  SpatialDirection getSlipDirection() const { return this->slip_direction; };
   NodalField & getVw();  // for slip law with strong rate weakening
   void setFw(double fw); // for slip law with strong rate weakening
 
