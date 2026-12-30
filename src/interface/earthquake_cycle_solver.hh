@@ -26,13 +26,26 @@
  *  step. When entering FD, HalfSpaceAdaptive fills the displacement history
  *  with the current value (steady state).
  *
- *  Switching: QD -> FD when max V >= V_on, FD -> QD when max V < V_off
+ *  Switching: QD -> FD when max |V| >= V_on, FD -> QD when max |V| < V_off
  *  (max over frictional nodes).
+ *
+ *  Slip: either one component (law slip direction _x or _z) or, if the law
+ *  uses vectorial shear (RateAndStateLaw::setVectorialShear, 3D), the two
+ *  in-plane components (_x, _z). In the vectorial case the slip rate is
+ *  parallel to load + tau_static and its magnitude solves the scalar balance
+ *  above. If the half space carries the normal component _y (needed for
+ *  in-plane slip), the QD normal displacement of the (symmetric) half space
+ *  is set so that the static normal traction change vanishes:
+ *     U_y(q) = -i r (k U_x + m U_z) / |q|,  r = (1 - 2 nu) / (2 (1 - nu)),
+ *  which gives the whole-space static stiffness for in-plane slip.
+ *
+ *  Time-dependent loads: setLoadFunction(f) registers f(t), called (on all
+ *  ranks) before every evaluation at time t to update interface.getLoad().
  *
  *  Scope: UnimatShearInterface built with SolverMethod::_adaptive,
  *  RateAndStateLaw (regularized, aging or slip law, zero plate velocity) with
- *  constant contact pressure, slip along _x or _z. Nodal data live on the
- *  mesh root; all ranks must call the same methods (collective).
+ *  constant contact pressure. Nodal data live on the mesh root; all ranks
+ *  must call the same methods (collective).
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
  * Modified by Yudong Sun: new file.
@@ -55,6 +68,7 @@
 #ifndef __EARTHQUAKE_CYCLE_SOLVER_H__
 #define __EARTHQUAKE_CYCLE_SOLVER_H__
 
+#include <functional>
 #include <limits>
 #include <vector>
 
@@ -86,8 +100,12 @@ public:
   void setSlipErrorScale(double s) { this->slip_scale = s; }
   /// enforce symmetry node i <-> N-1-i (free surface between N/2-1 and N/2)
   void setMirrorSymmetry(bool mirror) { this->mirror = mirror; }
-  /// impose a constant slip rate at a node (no friction there); root only
-  void imposeSlipRate(int node, double V);
+  /// impose a constant slip rate at a node (no friction there); root only.
+  /// For two-component slip: V along _x, V2 along _z.
+  void imposeSlipRate(int node, double V, double V2 = 0.0);
+  /// time-dependent load: f(t) updates interface.getLoad() (called on all
+  /// ranks before each evaluation at time t, and with t + dt before an FD step)
+  void setLoadFunction(std::function<void(double)> f) { this->load_fn = f; }
 
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
@@ -115,26 +133,33 @@ public:
   unsigned long long getNbFDSteps() const { return this->nb_fd_steps; }
   unsigned long long getNbRejectedSteps() const { return this->nb_rejected; }
   bool isFrictional(int i) const { return this->fric[i]; }
+  /// number of slip components (1, or 2 for vectorial shear: _x, _z)
+  int getNbComponents() const { return this->nc; }
 
-  /// current nodal fields (root): slip (= 2 u_top), slip rate, shear stress,
-  /// state variable theta
+  /// current nodal fields (root): slip (= 2 u_top), slip rate, shear stress
+  /// (vector fields stored node-major: value of component c at node i is
+  /// [i * getNbComponents() + c]), slip-rate magnitude, state variable theta
   const std::vector<double> & getSlip() const { return this->slip; }
+  const std::vector<double> & getSlipRateNorm() const { return this->Vn; }
   const std::vector<double> & getSlipRate() const { return this->V; }
   const std::vector<double> & getShearStress() const { return this->tau; }
   const std::vector<double> & getTheta() const { return this->th; }
 
 protected:
-  bool evalQD(const std::vector<double> & uu, const std::vector<double> & tt,
+  bool evalQD(double time, const std::vector<double> & uu, const std::vector<double> & tt,
               std::vector<double> & du, std::vector<double> & dth,
               std::vector<double> & VV, std::vector<double> & TT);
+  void setTopDisp(const std::vector<double> & uu);
+  void quasiStaticNormalDisp();
+  void updateNorm();
   double stateRate(int i, double v, double theta) const;
-  double fdSlipRate(int i) const;
+  void fdSlipRate(int i, double * v) const;
   void stepQD(double t_end);
   void stepFD();
   void enterFD();
   void leaveFD();
   void mirrorField(std::vector<double> & f);
-  double globalMax(const std::vector<double> & f);
+  double globalMax();
   void broadcast(double & value);
 
   static double solveSlipRate(double S, double eta, double A, double Z, double guess);
@@ -147,8 +172,12 @@ protected:
   int root;
   bool is_root;
   int nn;                 // local nodes (all on root, 0 elsewhere)
-  SpatialDirection dir;   // slip direction
+  int nc;                 // number of slip components (1 or 2)
+  SpatialDirection dirs[2]; // slip directions
+  bool normal_qs;         // set normal displacement quasi-statically in QD
+  double r_normal;        // (1 - 2 nu) / (2 (1 - nu))
   double eta, V0, f0;
+  std::function<void(double)> load_fn;
   RateAndStateLaw::EvolutionLaw evol;
 
   // parameters
@@ -167,7 +196,8 @@ protected:
 
   std::vector<char> fric;
   std::vector<double> V_imposed;
-  std::vector<double> u, th, V, tau, slip;
+  // vector fields: size nn * nc (node-major); th, k*t, yt, tnew, Vn: size nn
+  std::vector<double> u, th, V, tau, slip, Vn;
   std::vector<double> k1u, k1t, k2u, k2t, k3u, k3t, k4u, k4t;
   std::vector<double> yu, yt, unew, tnew, Vs, taus, Vnew, taunew;
 };

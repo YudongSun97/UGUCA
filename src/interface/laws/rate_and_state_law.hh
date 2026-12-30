@@ -13,7 +13,8 @@
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
  * Modified by Yudong Sun: read-only accessors (Dc, V0, f0, plate velocity,
- *   evolution law, slip direction) used by EarthquakeCycleSolver.
+ *   evolution law, slip direction) used by EarthquakeCycleSolver;
+ *   optional vectorial shear friction in the fault plane (setVectorialShear).
  *
  * This file is part of uguca.
  *
@@ -87,6 +88,10 @@ public:
   virtual void registerToRestart(Restart & restart);
 
 protected:
+  void computeVectorialCohesion(NodalField & cohesion, const NodalField & th,
+                                const double * cp, double fact_top, double fact_bot,
+                                const NodalField & inttop, const NodalField & intbot,
+                                const NodalField & ext);
   virtual void computeTheta(NodalField & target,
                             NodalField & delta_dot,
                             unsigned int ts_factor = 1);
@@ -104,6 +109,11 @@ public:
   double getPlateVelocity() const { return this->Vplate; };
   EvolutionLaw getEvolutionLaw() const { return this->evolution_law; };
   SpatialDirection getSlipDirection() const { return this->slip_direction; };
+  /// vectorial shear: friction acts on the slip-rate vector in the fault
+  /// plane (_x and _z, 3D only, zero plate velocity); the shear traction is
+  /// parallel to the slip rate. Default false (friction along slip_direction).
+  void setVectorialShear(bool vectorial) { this->vectorial = vectorial; }
+  bool isVectorialShear() const { return this->vectorial; }
   NodalField & getVw();  // for slip law with strong rate weakening
   void setFw(double fw); // for slip law with strong rate weakening
 
@@ -138,6 +148,7 @@ protected:
   double Vguard = 1.0e-20;    // minimum absolute velocity
   double Vplate;              // plate velocity
   SpatialDirection slip_direction;
+  bool vectorial = false; // vectorial shear friction (_x and _z)
   NodalField Vw;    // for slip law with strong rate weakening
   double fw = -1.0; // for slip law with strong rate weakening
 

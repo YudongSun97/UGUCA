@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <stdexcept>
 
 #include "static_communicator_mpi.hh"
@@ -44,9 +45,20 @@ EarthquakeCycleSolver::EarthquakeCycleSolver(FFTableMesh & mesh,
   this->root = mesh.getRoot();
   this->is_root = (int)StaticCommunicatorMPI::getInstance()->whoAmI() == this->root;
   this->nn = mesh.getNbLocalNodes();
-  this->dir = law.getSlipDirection();
-  if (this->dir != _x && this->dir != _z)
-    throw std::runtime_error("EarthquakeCycleSolver: slip direction must be _x or _z");
+  if (law.isVectorialShear()) {
+    this->nc = 2;
+    this->dirs[0] = _x;
+    this->dirs[1] = _z;
+  } else {
+    this->nc = 1;
+    this->dirs[0] = law.getSlipDirection();
+    this->dirs[1] = this->dirs[0];
+    if (this->dirs[0] != _x && this->dirs[0] != _z)
+      throw std::runtime_error("EarthquakeCycleSolver: slip direction must be _x or _z");
+  }
+  for (int c = 0; c < this->nc; ++c)
+    if (!this->top.getDisp().getComponents().count(this->dirs[c]))
+      throw std::runtime_error("EarthquakeCycleSolver: interface lacks a slip component");
   if (law.getPlateVelocity() != 0.0)
     throw std::runtime_error("EarthquakeCycleSolver: RateAndStateLaw plate velocity must be 0");
   this->evol = law.getEvolutionLaw();
@@ -57,13 +69,17 @@ EarthquakeCycleSolver::EarthquakeCycleSolver(FFTableMesh & mesh,
   this->eta = mat.getShearModulus() / (2.0 * mat.getCs());
   this->V0 = law.getV0();
   this->f0 = law.getF0();
+  this->normal_qs = this->top.getDisp().getComponents().count(_y) > 0;
+  double nu = mat.getPoissonRatio();
+  this->r_normal = (1.0 - 2.0 * nu) / (2.0 * (1.0 - nu));
 
-  int n = this->nn;
+  int n = this->nn, nv = this->nn * this->nc;
   this->fric.assign(n, 1);
-  this->V_imposed.assign(n, 0.0);
-  for (auto * f : {&u, &th, &V, &tau, &slip, &k1u, &k1t, &k2u, &k2t, &k3u, &k3t, &k4u,
-                   &k4t, &yu, &yt, &unew, &tnew, &Vs, &taus, &Vnew, &taunew})
-    f->assign(n, 0.0);
+  this->V_imposed.assign(nv, 0.0);
+  for (auto * f : {&u, &V, &tau, &slip, &k1u, &k2u, &k3u, &k4u, &yu, &unew, &Vs, &taus, &Vnew,
+                   &taunew})
+    f->assign(nv, 0.0);
+  for (auto * f : {&th, &Vn, &k1t, &k2t, &k3t, &k4t, &yt, &tnew}) f->assign(n, 0.0);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -75,29 +91,35 @@ void EarthquakeCycleSolver::setSwitchThresholds(double V_on, double V_off) {
 }
 
 /* -------------------------------------------------------------------------- */
-void EarthquakeCycleSolver::imposeSlipRate(int node, double Vimp) {
+void EarthquakeCycleSolver::imposeSlipRate(int node, double Vimp, double Vimp2) {
   this->fric[node] = 0;
-  this->V_imposed[node] = Vimp;
+  this->V_imposed[node * this->nc] = Vimp;
+  if (this->nc == 2) this->V_imposed[node * 2 + 1] = Vimp2;
 }
 
 /* -------------------------------------------------------------------------- */
 void EarthquakeCycleSolver::init(double t0) {
-  if (this->mirror && this->mesh.getDim() != 2)
-    throw std::runtime_error("EarthquakeCycleSolver: mirror symmetry only for 2D meshes");
+  if (this->mirror && (this->mesh.getDim() != 2 || this->nc != 1))
+    throw std::runtime_error("EarthquakeCycleSolver: mirror symmetry only for 2D, one component");
   this->t = t0;
   this->h = this->h_init;
   this->mode = Mode::QuasiDynamic;
   NodalField & u_top = this->top.getDisp();
   NodalField & v_top = this->top.getVelo();
   NodalField & theta_law = this->law.getTheta();
+  int nc = this->nc;
   for (int i = 0; i < this->nn; ++i) {
-    this->u[i] = u_top(i, this->dir);
     this->th[i] = theta_law(i);
-    this->V[i] = this->fric[i] ? 2.0 * v_top(i, this->dir) : this->V_imposed[i];
+    for (int c = 0; c < nc; ++c) {
+      this->u[i * nc + c] = u_top(i, this->dirs[c]);
+      this->V[i * nc + c] =
+          this->fric[i] ? 2.0 * v_top(i, this->dirs[c]) : this->V_imposed[i * nc + c];
+    }
   }
-  this->evalQD(this->u, this->th, this->k1u, this->k1t, this->V, this->tau);
-  for (int i = 0; i < this->nn; ++i) this->slip[i] = 2.0 * this->u[i];
-  this->vmax = this->globalMax(this->V);
+  this->evalQD(this->t, this->u, this->th, this->k1u, this->k1t, this->V, this->tau);
+  for (size_t k = 0; k < this->u.size(); ++k) this->slip[k] = 2.0 * this->u[k];
+  this->updateNorm();
+  this->vmax = this->globalMax();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -141,14 +163,55 @@ double EarthquakeCycleSolver::stateRate(int i, double v, double theta) const {
 }
 
 /* -------------------------------------------------------------------------- */
-// QD right-hand side: (uu, tt) -> (du, dth), slip rate VV, shear stress TT.
-// VV is also the initial guess for the slip-rate solve. Collective.
-bool EarthquakeCycleSolver::evalQD(const std::vector<double> & uu,
+// normal displacement of the half space with zero static normal traction
+// change (symmetric whole space), from the in-plane slip components. Collective.
+void EarthquakeCycleSolver::quasiStaticNormalDisp() {
+  FFTableNodalField & U = this->top.getDisp();
+  U.forwardFFT();
+  const TwoDVector & wn = this->mesh.getLocalWaveNumbers();
+  int prank = StaticCommunicatorMPI::getInstance()->whoAmI();
+  bool dim3 = this->mesh.getDim() == 3;
+  const std::complex<double> imag(0.0, 1.0);
+  for (int j = 0; j < U.getNbFFT(); ++j) {
+    std::complex<double> U1(0.0, 0.0);
+    if (!(prank == this->mesh.getMode0Rank() && j == this->mesh.getMode0Index())) {
+      double k = wn(j, 0);
+      double m = dim3 ? wn(j, 2) : 0.0;
+      double q = std::sqrt(k * k + m * m);
+      if (q > 0.0)
+        U1 = -imag * this->r_normal * (k * U.fd_or_zero(j, 0) + m * U.fd_or_zero(j, 2)) / q;
+    }
+    U.fd(j, 1)[0] = std::real(U1);
+    U.fd(j, 1)[1] = std::imag(U1);
+  }
+  U.backwardFFT();
+}
+
+/* -------------------------------------------------------------------------- */
+// write slip-direction displacements to the half space (and the normal
+// displacement if needed). Collective.
+void EarthquakeCycleSolver::setTopDisp(const std::vector<double> & uu) {
+  NodalField & u_top = this->top.getDisp();
+  int nc = this->nc;
+  for (int i = 0; i < this->nn; ++i)
+    for (int c = 0; c < nc; ++c) u_top(i, this->dirs[c]) = uu[i * nc + c];
+  if (this->normal_qs) {
+    this->quasiStaticNormalDisp();
+    // restore exact in-plane values (FFT round trip)
+    for (int i = 0; i < this->nn; ++i)
+      for (int c = 0; c < nc; ++c) u_top(i, this->dirs[c]) = uu[i * nc + c];
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+// QD right-hand side at time `time`: (uu, tt) -> (du, dth), slip rate VV, shear
+// stress TT. VV is also the initial guess for the slip-rate solve. Collective.
+bool EarthquakeCycleSolver::evalQD(double time, const std::vector<double> & uu,
                                    const std::vector<double> & tt,
                                    std::vector<double> & du, std::vector<double> & dth,
                                    std::vector<double> & VV, std::vector<double> & TT) {
-  NodalField & u_top = this->top.getDisp();
-  for (int i = 0; i < this->nn; ++i) u_top(i, this->dir) = uu[i];
+  if (this->load_fn) this->load_fn(time);
+  this->setTopDisp(uu);
   this->top.computeInternal(false, false, _quasi_dynamic);
 
   const NodalField & internal = this->top.getInternal();
@@ -157,49 +220,83 @@ bool EarthquakeCycleSolver::evalQD(const std::vector<double> & uu,
   NodalField & a = this->law.getA();
   NodalField & b = this->law.getB();
   NodalField & Dc = this->law.getDc();
+  int nc = this->nc;
   bool ok = true;
   for (int i = 0; i < this->nn; ++i) {
-    double S = load(i, this->dir) + internal(i, this->dir);
+    double S[2];
+    for (int c = 0; c < nc; ++c) S[c] = load(i, this->dirs[c]) + internal(i, this->dirs[c]);
     if (!this->fric[i]) {
-      VV[i] = this->V_imposed[i];
-      du[i] = 0.5 * VV[i];
+      for (int c = 0; c < nc; ++c) {
+        int k = i * nc + c;
+        VV[k] = this->V_imposed[k];
+        du[k] = 0.5 * VV[k];
+        TT[k] = S[c] - this->eta * VV[k];
+      }
       dth[i] = 0.0;
-      TT[i] = S - this->eta * VV[i];
       continue;
     }
-    if (!(tt[i] > 0) || !std::isfinite(tt[i]) || !std::isfinite(S)) {
+    bool finite = std::isfinite(S[0]) && std::isfinite(S[nc - 1]);
+    if (!(tt[i] > 0) || !std::isfinite(tt[i]) || !finite) {
       ok = false;
-      du[i] = dth[i] = 0.0;
-      TT[i] = S;
+      for (int c = 0; c < nc; ++c) {
+        du[i * nc + c] = 0.0;
+        TT[i * nc + c] = S[c];
+      }
+      dth[i] = 0.0;
       continue;
     }
     double Z = std::exp((this->f0 + b(i) * std::log(this->V0 * tt[i] / Dc(i))) / a(i)) /
                (2.0 * this->V0);
-    double v = solveSlipRate(S, this->eta, std::abs(sigma(i, _y)) * a(i), Z, VV[i]);
-    VV[i] = v;
-    du[i] = 0.5 * v;
-    dth[i] = this->stateRate(i, v, tt[i]);
-    TT[i] = S - this->eta * v;
+    double A = std::abs(sigma(i, _y)) * a(i);
+    if (nc == 1) {
+      double v = solveSlipRate(S[0], this->eta, A, Z, VV[i]);
+      VV[i] = v;
+      du[i] = 0.5 * v;
+      dth[i] = this->stateRate(i, v, tt[i]);
+      TT[i] = S[0] - this->eta * v;
+    } else {
+      double Sm = std::sqrt(S[0] * S[0] + S[1] * S[1]);
+      double guess = std::sqrt(VV[2 * i] * VV[2 * i] + VV[2 * i + 1] * VV[2 * i + 1]);
+      double v = solveSlipRate(Sm, this->eta, A, Z, guess);
+      for (int c = 0; c < 2; ++c) {
+        int k = 2 * i + c;
+        VV[k] = (Sm > 0.0) ? v * S[c] / Sm : 0.0;
+        du[k] = 0.5 * VV[k];
+        TT[k] = S[c] - this->eta * VV[k];
+      }
+      dth[i] = this->stateRate(i, v, tt[i]);
+    }
   }
   return ok;
 }
 
 /* -------------------------------------------------------------------------- */
-// FD slip rate from the friction law, V = sinh(tau/(a sigma)) / Z(theta).
-// The half-space velocity cs/mu (load + internal - tau) is dominated by
-// round-off for locked nodes (|V| << 1e-12 m/s); inverting the friction law
-// with the cohesion computed by RateAndStateLaw is well conditioned.
-double EarthquakeCycleSolver::fdSlipRate(int i) const {
-  if (!this->fric[i]) return this->V_imposed[i];
+// FD slip rate from the friction law, |V| = sinh(|tau|/(a sigma)) / Z(theta),
+// parallel to the cohesion. The half-space velocity cs/mu (load + internal -
+// tau) is dominated by round-off for locked nodes (|V| << 1e-12 m/s);
+// inverting the friction law with the cohesion computed by RateAndStateLaw is
+// well conditioned.
+void EarthquakeCycleSolver::fdSlipRate(int i, double * v) const {
+  int nc = this->nc;
+  if (!this->fric[i]) {
+    for (int c = 0; c < nc; ++c) v[c] = this->V_imposed[i * nc + c];
+    return;
+  }
   RateAndStateLaw & lw = this->law;
-  double x = this->interface.getCohesion()(i, this->dir) /
-             (lw.getA()(i) * std::abs(lw.getConstantPressure()(i, _y)));
+  const NodalField & coh = this->interface.getCohesion();
+  double cc[2];
+  double cm = 0.0;
+  for (int c = 0; c < nc; ++c) {
+    cc[c] = coh(i, this->dirs[c]);
+    cm += cc[c] * cc[c];
+  }
+  cm = std::sqrt(cm);
+  double x = cm / (lw.getA()(i) * std::abs(lw.getConstantPressure()(i, _y)));
   double lnZ = (this->f0 + lw.getB()(i) * std::log(this->V0 * lw.getTheta()(i) / lw.getDc()(i))) /
                    lw.getA()(i) -
                std::log(2.0 * this->V0);
-  double ax = std::abs(x);
-  double v = (ax > 20.0) ? std::exp(ax - std::log(2.0) - lnZ) : std::sinh(ax) / std::exp(lnZ);
-  return std::copysign(v, x);
+  double vm = (x > 20.0) ? std::exp(x - std::log(2.0) - lnZ) : std::sinh(x) / std::exp(lnZ);
+  for (int c = 0; c < nc; ++c) v[c] = (cm > 0.0) ? vm * cc[c] / cm : 0.0;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -209,10 +306,21 @@ void EarthquakeCycleSolver::mirrorField(std::vector<double> & f) {
 }
 
 /* -------------------------------------------------------------------------- */
-double EarthquakeCycleSolver::globalMax(const std::vector<double> & f) {
+void EarthquakeCycleSolver::updateNorm() {
+  int nc = this->nc;
+  for (int i = 0; i < this->nn; ++i) {
+    if (nc == 1)
+      this->Vn[i] = std::abs(this->V[i]);
+    else
+      this->Vn[i] = std::sqrt(this->V[2 * i] * this->V[2 * i] + this->V[2 * i + 1] * this->V[2 * i + 1]);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+double EarthquakeCycleSolver::globalMax() {
   double vm = 0.0;
   for (int i = 0; i < this->nn; ++i)
-    if (this->fric[i]) vm = std::max(vm, std::abs(f[i]));
+    if (this->fric[i]) vm = std::max(vm, this->Vn[i]);
   this->broadcast(vm);
   return vm;
 }
@@ -238,7 +346,7 @@ void EarthquakeCycleSolver::advance(double t_end) {
 void EarthquakeCycleSolver::stepQD(double t_end) {
   const double pw = 1.0 / 3.0;
   NodalField & Dc = this->law.getDc();
-  int n = this->nn;
+  int n = this->nn, nc = this->nc, nv = n * nc;
   bool nofailed = true;
   double err = 0.0;
   for (;;) {
@@ -246,35 +354,39 @@ void EarthquakeCycleSolver::stepQD(double t_end) {
     if (this->t + this->h > t_end) this->h = t_end - this->t;
     double hh = this->h;
     bool ok = true;
-    for (int i = 0; i < n; ++i) {
-      yu[i] = u[i] + 0.5 * hh * k1u[i];
-      yt[i] = th[i] + 0.5 * hh * k1t[i];
-      Vs[i] = V[i];
+    for (int k = 0; k < nv; ++k) {
+      yu[k] = u[k] + 0.5 * hh * k1u[k];
+      Vs[k] = V[k];
     }
-    ok &= this->evalQD(yu, yt, k2u, k2t, Vs, taus);
-    for (int i = 0; i < n; ++i) {
-      yu[i] = u[i] + 0.75 * hh * k2u[i];
-      yt[i] = th[i] + 0.75 * hh * k2t[i];
-      Vs[i] = V[i];
+    for (int i = 0; i < n; ++i) yt[i] = th[i] + 0.5 * hh * k1t[i];
+    ok &= this->evalQD(this->t + 0.5 * hh, yu, yt, k2u, k2t, Vs, taus);
+    for (int k = 0; k < nv; ++k) {
+      yu[k] = u[k] + 0.75 * hh * k2u[k];
+      Vs[k] = V[k];
     }
-    ok &= this->evalQD(yu, yt, k3u, k3t, Vs, taus);
-    for (int i = 0; i < n; ++i) {
-      unew[i] = u[i] + hh * (2.0 / 9.0 * k1u[i] + 1.0 / 3.0 * k2u[i] + 4.0 / 9.0 * k3u[i]);
+    for (int i = 0; i < n; ++i) yt[i] = th[i] + 0.75 * hh * k2t[i];
+    ok &= this->evalQD(this->t + 0.75 * hh, yu, yt, k3u, k3t, Vs, taus);
+    for (int k = 0; k < nv; ++k) {
+      unew[k] = u[k] + hh * (2.0 / 9.0 * k1u[k] + 1.0 / 3.0 * k2u[k] + 4.0 / 9.0 * k3u[k]);
+      Vnew[k] = V[k];
+    }
+    for (int i = 0; i < n; ++i)
       tnew[i] = th[i] + hh * (2.0 / 9.0 * k1t[i] + 1.0 / 3.0 * k2t[i] + 4.0 / 9.0 * k3t[i]);
-      Vnew[i] = V[i];
-    }
-    ok &= this->evalQD(unew, tnew, k4u, k4t, Vnew, taunew);
+    ok &= this->evalQD(this->t + hh, unew, tnew, k4u, k4t, Vnew, taunew);
     // error estimate h |F E|, E = [-5/72 1/12 1/9 -1/8]
     err = 0.0;
     for (int i = 0; i < n; ++i) {
       if (!this->fric[i]) continue;
-      double eu = hh * (-5.0 / 72.0 * k1u[i] + 1.0 / 12.0 * k2u[i] + 1.0 / 9.0 * k3u[i] -
-                        1.0 / 8.0 * k4u[i]);
+      double su = (this->slip_scale > 0) ? this->slip_scale : Dc(i);
       double et = hh * (-5.0 / 72.0 * k1t[i] + 1.0 / 12.0 * k2t[i] + 1.0 / 9.0 * k3t[i] -
                         1.0 / 8.0 * k4t[i]);
-      double su = (this->slip_scale > 0) ? this->slip_scale : Dc(i);
-      double e = std::max(std::abs(eu) / su,
-                          std::abs(et) / std::max(std::abs(th[i]), std::abs(tnew[i])));
+      double e = std::abs(et) / std::max(std::abs(th[i]), std::abs(tnew[i]));
+      for (int c = 0; c < nc; ++c) {
+        int k = i * nc + c;
+        double eu = hh * (-5.0 / 72.0 * k1u[k] + 1.0 / 12.0 * k2u[k] + 1.0 / 9.0 * k3u[k] -
+                          1.0 / 8.0 * k4u[k]);
+        e = std::max(e, std::abs(eu) / su);
+      }
       if (!std::isfinite(e)) ok = false;
       err = std::max(err, e);
     }
@@ -312,18 +424,21 @@ void EarthquakeCycleSolver::stepQD(double t_end) {
     this->h = std::min(5.0, fac) * this->h;
   }
   this->h = std::min(this->h, this->h_max);
-  for (int i = 0; i < n; ++i) this->slip[i] = 2.0 * u[i];
-  this->vmax = this->globalMax(V);
+  for (int k = 0; k < nv; ++k) this->slip[k] = 2.0 * u[k];
+  this->updateNorm();
+  this->vmax = this->globalMax();
 }
 
 /* -------------------------------------------------------------------------- */
 void EarthquakeCycleSolver::enterFD() {
-  NodalField & u_top = this->top.getDisp();
+  this->setTopDisp(u);
   NodalField & v_top = this->top.getVelo();
   NodalField & theta_law = this->law.getTheta();
+  int nc = this->nc;
+  bool vy = v_top.getComponents().count(_y) > 0;
   for (int i = 0; i < this->nn; ++i) {
-    u_top(i, this->dir) = u[i];
-    v_top(i, this->dir) = 0.5 * V[i];
+    for (int c = 0; c < nc; ++c) v_top(i, this->dirs[c]) = 0.5 * V[i * nc + c];
+    if (vy && this->normal_qs) v_top(i, _y) = 0.0;
     theta_law(i) = th[i];
   }
   this->mode = Mode::Dynamic;
@@ -334,19 +449,22 @@ void EarthquakeCycleSolver::enterFD() {
 void EarthquakeCycleSolver::stepFD() {
   NodalField & u_top = this->top.getDisp();
   NodalField & v_top = this->top.getVelo();
-  int n = this->nn;
+  int n = this->nn, nc = this->nc;
   if (this->is_root) {
     for (int i = 0; i < n; ++i)
-      if (!this->fric[i]) v_top(i, this->dir) = 0.5 * this->V_imposed[i];
+      if (!this->fric[i])
+        for (int c = 0; c < nc; ++c) v_top(i, this->dirs[c]) = 0.5 * this->V_imposed[i * nc + c];
     if (this->mirror) {
+      SpatialDirection d = this->dirs[0];
       for (int i = n / 2; i < n; ++i) {
-        u_top(n - 1 - i, this->dir) = u_top(i, this->dir);
-        v_top(n - 1 - i, this->dir) = v_top(i, this->dir);
+        u_top(n - 1 - i, d) = u_top(i, d);
+        v_top(n - 1 - i, d) = v_top(i, d);
       }
     }
   }
-  this->interface.advanceTimeStep(_dynamic);
   double dt = this->interface.getTimeStep();
+  if (this->load_fn) this->load_fn(this->t + dt);
+  this->interface.advanceTimeStep(_dynamic);
   this->h_last = dt;
   this->t += dt;
   ++this->nb_steps;
@@ -357,14 +475,20 @@ void EarthquakeCycleSolver::stepFD() {
   const NodalField & coh = this->interface.getCohesion();
   NodalField & theta_law = this->law.getTheta();
   for (int i = 0; i < n; ++i) {
-    u[i] = u_top(i, this->dir);
-    slip[i] = 2.0 * u[i];
-    V[i] = this->fdSlipRate(i);
+    double v[2];
+    this->fdSlipRate(i, v);
     th[i] = theta_law(i);
-    tau[i] = this->fric[i] ? coh(i, this->dir)
-                           : load(i, this->dir) + internal(i, this->dir) - this->eta * V[i];
+    for (int c = 0; c < nc; ++c) {
+      int k = i * nc + c;
+      SpatialDirection d = this->dirs[c];
+      u[k] = u_top(i, d);
+      slip[k] = 2.0 * u[k];
+      V[k] = v[c];
+      tau[k] = this->fric[i] ? coh(i, d) : load(i, d) + internal(i, d) - this->eta * V[k];
+    }
   }
-  this->vmax = this->globalMax(V);
+  this->updateNorm();
+  this->vmax = this->globalMax();
   if (!std::isfinite(this->vmax))
     throw std::runtime_error("EarthquakeCycleSolver: non-finite slip rate in FD");
 }
@@ -372,9 +496,10 @@ void EarthquakeCycleSolver::stepFD() {
 /* -------------------------------------------------------------------------- */
 void EarthquakeCycleSolver::leaveFD() {
   // u, th, V (guess) already hold the FD state
-  this->evalQD(u, th, k1u, k1t, V, tau);
-  for (int i = 0; i < this->nn; ++i) slip[i] = 2.0 * u[i];
-  this->vmax = this->globalMax(V);
+  this->evalQD(this->t, u, th, k1u, k1t, V, tau);
+  for (size_t k = 0; k < u.size(); ++k) slip[k] = 2.0 * u[k];
+  this->updateNorm();
+  this->vmax = this->globalMax();
   this->mode = Mode::QuasiDynamic;
   this->h = this->interface.getTimeStep();
   this->switched = true;

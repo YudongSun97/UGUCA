@@ -12,6 +12,7 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: optional vectorial shear friction (_x and _z).
  *
  * This file is part of uguca.
  *
@@ -109,6 +110,13 @@ RateAndStateLaw::~RateAndStateLaw() {}
 /* -------------------------------------------------------------------------- */
 void RateAndStateLaw::init() {
   // check if external load is not all zero on the other direction
+  if (this->vectorial) {
+    if (mesh.getDim() != 3 || this->Vplate != 0.0 ||
+        evolution_law == EvolutionLaw::SlipLawWithStrongRateWeakening)
+      throw std::runtime_error("RateAndStateLaw: vectorial shear needs a 3D mesh, zero plate "
+                               "velocity and the aging or slip law");
+    return;
+  }
   if (mesh.getDim() == 2)
     return;
   if (slip_direction == _z)
@@ -184,6 +192,12 @@ void RateAndStateLaw::computeCohesiveForces(NodalField & cohesion,
   this->computeTheta(predicting ? this->theta_pc : this->theta, this->V, ts_factor);
   NodalField * _theta = predicting ? &(this->theta_pc) : &(this->theta);
 
+  if (this->vectorial) {
+    this->computeVectorialCohesion(cohesion, *_theta, cp, fact_top, fact_bot, inttop, intbot,
+                                   ext);
+    return;
+  }
+
   // solve tau_coh using Newton-Raphson
   // V is then solved in Interface::advanceTimeStep()
   for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
@@ -241,6 +255,54 @@ void RateAndStateLaw::computeCohesiveForces(NodalField & cohesion,
     cohesion(i, slip_direction) = tau;
     this->iterations(i) = iter;
     this->rel_error(i) = rel_change;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+// Vectorial shear (Yudong Sun). With W = fact_both ext + fact_top int_top +
+// fact_bot int_bot (in-plane components _x, _z), the slip rate is
+// V = W - fact_both tau with tau parallel to V, hence V and tau are parallel
+// to W and the magnitude v = |V| solves
+//   g(v) = |W| - v - fact_both a sigma asinh(Z v) = 0   (g decreasing),
+// solved by Newton safeguarded with the bracket [0, |W|].
+void RateAndStateLaw::computeVectorialCohesion(NodalField & cohesion, const NodalField & th,
+                                               const double * cp, double fact_top,
+                                               double fact_bot, const NodalField & inttop,
+                                               const NodalField & intbot,
+                                               const NodalField & ext) {
+  double fact_both = fact_top + fact_bot;
+  for (int i = 0; i < this->mesh.getNbLocalNodes(); ++i) {
+    double Wx = fact_both * ext(i, _x) + fact_top * inttop(i, _x) + fact_bot * intbot(i, _x);
+    double Wz = fact_both * ext(i, _z) + fact_top * inttop(i, _z) + fact_bot * intbot(i, _z);
+    double W = std::sqrt(Wx * Wx + Wz * Wz);
+    double A = fact_both * this->a(i) * std::abs(cp[i]);
+    double Z = 0.5 / V0 * std::exp((f0 + this->b(i) * std::log(V0 * th(i) / this->Dc(i))) / this->a(i));
+    double lo = 0.0, hi = W, v = this->V(i);
+    unsigned iter = 0;
+    if (W > 0.0) {
+      if (!(v > lo && v < hi)) v = 0.5 * hi;
+      for (iter = 1; iter <= 300; ++iter) {
+        double zv = Z * v;
+        double g = W - v - A * std::asinh(zv);
+        double gp = -1.0 - A * Z / std::sqrt(1.0 + zv * zv);
+        if (g > 0) lo = v; else hi = v;
+        double vn = v - g / gp;
+        if (!(vn > lo)) vn = (lo == 0.0) ? 0.1 * v : 0.5 * (lo + v);
+        if (!(vn < hi)) vn = 0.5 * (v + hi);
+        bool done = std::abs(vn - v) <= 1e-12 * std::abs(vn) || g == 0.0;
+        v = vn;
+        if (done) break;
+      }
+      if (iter > 300)
+        throw std::runtime_error("RateAndStateLaw: vectorial Newton not converged");
+    } else {
+      v = 0.0;
+    }
+    double tau = this->a(i) * std::abs(cp[i]) * std::asinh(Z * v);
+    cohesion(i, _x) = (W > 0.0) ? tau * Wx / W : 0.0;
+    cohesion(i, _z) = (W > 0.0) ? tau * Wz / W : 0.0;
+    this->iterations(i) = iter;
+    this->rel_error(i) = 0.0;
   }
 }
 
