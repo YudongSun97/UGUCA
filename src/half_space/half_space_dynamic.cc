@@ -12,7 +12,7 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
- * Modified by Yudong Sun: a correcting step replaces the current history value
+ * Modified by Yudong Sun: overridable time step factor limit; a correcting step replaces the current history value
  * instead of adding a new one (needed for predictor-corrector with predicted
  * stress, see EarthquakeCycleSolver).
  *
@@ -71,9 +71,16 @@ double HalfSpaceDynamic::getStableTimeStep() {
 }
 
 /* -------------------------------------------------------------------------- */
+double HalfSpaceDynamic::max_time_step_factor = -1.0;
+
+/* -------------------------------------------------------------------------- */
 void HalfSpaceDynamic::setTimeStep(double time_step) {
-  if (((time_step / this->getStableTimeStep() > 0.35) && (this->mesh.getDim() == 3)) ||
-      ((time_step / this->getStableTimeStep() > 0.4) && (this->mesh.getDim() == 2)))
+  double tsf = time_step / this->getStableTimeStep();
+  if (max_time_step_factor > 0.0) {
+    if (tsf > max_time_step_factor)
+      throw std::runtime_error("Error: time_step_factor exceeds setMaxTimeStepFactor\n");
+  } else if (((tsf > 0.35) && (this->mesh.getDim() == 3)) ||
+             ((tsf > 0.4) && (this->mesh.getDim() == 2)))
     throw std::runtime_error("Error: time_step_factor is too large: (<0.4 for 2D and <0.35 for 3D)\n");
 
   HalfSpace::setTimeStep(time_step);

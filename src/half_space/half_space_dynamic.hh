@@ -12,6 +12,8 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: overridable time step factor limit
+ * (setMaxTimeStepFactor).
  *
  * This file is part of uguca.
  *
@@ -90,6 +92,11 @@ public:
   // set time step
   virtual void setTimeStep(double time_step);
 
+  // limit of time_step / (dx / cs) checked by setTimeStep; default (<= 0):
+  // 0.35 in 3D and 0.4 in 2D (forward-Euler stepping). Global setting, for
+  // testing other schemes (e.g. EarthquakeCycleSolver FD scheme 2).
+  static void setMaxTimeStepFactor(double f) { max_time_step_factor = f; }
+
   // get stable time step
   virtual double getStableTimeStep();
 
@@ -97,6 +104,7 @@ public:
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
 protected:
+  static double max_time_step_factor;
 
   // convolutions
   Convolutions convols;

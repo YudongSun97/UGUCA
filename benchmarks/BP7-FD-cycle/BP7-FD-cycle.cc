@@ -53,6 +53,7 @@
 
 #include "earthquake_cycle_solver.hh"
 #include "preint_kernel.hh"
+#include "half_space_dynamic.hh"
 #include "material.hh"
 #include "rate_and_state_law.hh"
 #include "static_communicator_mpi.hh"
@@ -86,12 +87,13 @@ int main(int argc, char * argv[]) {
   // 0.703 (0), 0.717 (1), 0.752 m/s (2); 2 is within 0.4% of its dt -> 0
   // limit and costs ~2x per FD step. bwang: 0.750 m/s.
   int fd_scheme = 2;
+  double tsf_max = -1.0;   // override of uguca's 0.35 limit on -f (testing)
   double fd_out = 0.01;   // FD station / global output interval (s)
   double fd_prof = 0.05;  // FD profile output interval (s)
   std::string out = "BP7-FD";
 
   int c;
-  while ((c = getopt(argc, argv, "hN:d:T:r:o:O:f:m:v:Sc:p:P:w:")) != -1) {
+  while ((c = getopt(argc, argv, "hN:d:T:r:o:O:f:F:m:v:Sc:p:P:w:")) != -1) {
     switch (c) {
       case 'N': N = atoi(optarg); break;
       case 'd': dx = atof(optarg); break;
@@ -100,6 +102,7 @@ int main(int argc, char * argv[]) {
       case 'o': V_on = atof(optarg); break;
       case 'O': V_off = atof(optarg); break;
       case 'f': tsf = atof(optarg); break;
+      case 'F': tsf_max = atof(optarg); break;
       case 'm': hmax_day = atof(optarg); break;
       case 'v': version = atoi(optarg); break;
       case 'S': slip_law = true; break;
@@ -111,7 +114,7 @@ int main(int argc, char * argv[]) {
         if (world_rank == 0)
           fprintf(stderr,
                   "%s [-N nodes/dir(%d)] [-d dx(%g)] [-T yr(%g)] [-r RelTol(%g)]\n"
-                  "  [-o V_on(%g)] [-O V_off(%g)] [-f dt factor(%g)] [-m max QD step day(%g)]\n"
+                  "  [-o V_on(%g)] [-O V_off(%g)] [-f dt factor(%g)] [-F max dt factor] [-m max QD step day(%g)]\n"
                   "  [-v version 1|2 (%d)] [-S slip law] [-c FD scheme 0-3 (%d)] [-p FD station output s(%g)]\n"
                   "  [-P FD profile output s(%g)] [-w out prefix]\n",
                   argv[0], N, dx, tf_yr, rel_tol, V_on, V_off, tsf, hmax_day, version, fd_scheme, fd_out,
@@ -206,6 +209,7 @@ int main(int argc, char * argv[]) {
     }
   };
 
+  if (tsf_max > 0.0) HalfSpaceDynamic::setMaxTimeStepFactor(tsf_max);
   double dt_fd = tsf * interface.getStableTimeStep();
   interface.setTimeStep(dt_fd);
   if (fd_scheme < 0 || fd_scheme > 3) {
