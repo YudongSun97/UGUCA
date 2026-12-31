@@ -12,6 +12,9 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: a correcting step replaces the current history value
+ * instead of adding a new one (needed for predictor-corrector with predicted
+ * stress, see EarthquakeCycleSolver).
  *
  * This file is part of uguca.
  *
@@ -163,13 +166,14 @@ void HalfSpaceDynamic::computeStressFourierCoeffDynamic(bool predicting,
                                                         unsigned int ts_factor) {
 
   // update history
+  // predicting: add u* as current value; correcting: replace the u* added by
+  // the predictor with the corrected u (no new history entry)
   if (predicting) {
     this->disp.addCurrentValueToHistory(this->disp_pc, ts_factor);
+  } else if (correcting) {
+    this->disp.changeCurrentValueOfHistory(ts_factor);
   } else {
     this->disp.addCurrentValueToHistory(ts_factor);
-  }
-  if (correcting) {
-    this->disp.changeCurrentValueOfHistory(ts_factor);
   }
 
   // compute convolutions

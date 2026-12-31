@@ -26,6 +26,7 @@
  * along with uguca.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "earthquake_cycle_solver.hh"
+#include "preint_kernel.hh"
 
 #include <algorithm>
 #include <cmath>
@@ -446,25 +447,69 @@ void EarthquakeCycleSolver::enterFD() {
 }
 
 /* -------------------------------------------------------------------------- */
+void EarthquakeCycleSolver::setFDScheme(int scheme) {
+  if (scheme < 0 || scheme > 2)
+    throw std::runtime_error("EarthquakeCycleSolver: FD scheme must be 0, 1 or 2");
+  if (scheme == 2 && !PreintKernel::isLinearHistory())
+    throw std::runtime_error("EarthquakeCycleSolver: FD scheme 2 needs "
+                             "PreintKernel::setLinearHistory(true) before interface.init()");
+  this->fd_scheme = scheme;
+}
+
+/* -------------------------------------------------------------------------- */
+// imposed slip rates (and mirror symmetry) on a top velocity field; root only
+void EarthquakeCycleSolver::setImposedTopVelo(NodalField & v_top) {
+  if (!this->is_root) return;
+  int n = this->nn, nc = this->nc;
+  for (int i = 0; i < n; ++i)
+    if (!this->fric[i])
+      for (int c = 0; c < nc; ++c) v_top(i, this->dirs[c]) = 0.5 * this->V_imposed[i * nc + c];
+  if (this->mirror) {
+    SpatialDirection d = this->dirs[0];
+    for (int i = n / 2; i < n; ++i) v_top(n - 1 - i, d) = v_top(i, d);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+// one FD step with a predictor-corrector (schemes 1 and 2, see header).
+// update_stress = true: the predictor uses the stress of the predicted
+// displacement (history gets u*, replaced by the corrected u^{n+1}).
+void EarthquakeCycleSolver::stepFDPredictorCorrector(bool update_stress) {
+  UnimatShearInterface & itf = this->interface;
+  // predictor
+  itf.updateVelocity();                // v* <- v^n
+  itf.computeDisplacement(true);       // u* = u^n + v^n dt
+  if (update_stress)
+    itf.computeInternal(true, false, _dynamic); // f(u*)
+  itf.computeCohesion(true);           // theta*(V^n), friction -> tau*
+  itf.computeResidual();
+  itf.computeVelocity(true);           // v*
+  this->setImposedTopVelo(this->top.getVelo(true));
+  // corrector
+  itf.correctVelocity(true);           // v = (v^n + v*) / 2
+  itf.computeDisplacement(false);      // u^{n+1} = u^n + v dt
+  itf.computeInternal(false, update_stress, _dynamic);
+  itf.computeCohesion(false);          // theta^{n+1}(v), friction
+  itf.computeResidual();
+  itf.computeVelocity();
+}
+
+/* -------------------------------------------------------------------------- */
 void EarthquakeCycleSolver::stepFD() {
   NodalField & u_top = this->top.getDisp();
   NodalField & v_top = this->top.getVelo();
   int n = this->nn, nc = this->nc;
-  if (this->is_root) {
-    for (int i = 0; i < n; ++i)
-      if (!this->fric[i])
-        for (int c = 0; c < nc; ++c) v_top(i, this->dirs[c]) = 0.5 * this->V_imposed[i * nc + c];
-    if (this->mirror) {
-      SpatialDirection d = this->dirs[0];
-      for (int i = n / 2; i < n; ++i) {
-        u_top(n - 1 - i, d) = u_top(i, d);
-        v_top(n - 1 - i, d) = v_top(i, d);
-      }
-    }
+  if (this->is_root && this->mirror) {
+    SpatialDirection d = this->dirs[0];
+    for (int i = n / 2; i < n; ++i) u_top(n - 1 - i, d) = u_top(i, d);
   }
+  this->setImposedTopVelo(v_top);
   double dt = this->interface.getTimeStep();
   if (this->load_fn) this->load_fn(this->t + dt);
-  this->interface.advanceTimeStep(_dynamic);
+  if (this->fd_scheme == 0)
+    this->interface.advanceTimeStep(_dynamic);
+  else
+    this->stepFDPredictorCorrector(this->fd_scheme == 2);
   this->h_last = dt;
   this->t += dt;
   ++this->nb_steps;

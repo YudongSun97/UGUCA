@@ -12,6 +12,8 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: optional piecewise-linear displacement history in
+ * the convolution (setLinearHistory), second order in time.
  *
  * This file is part of uguca.
  *
@@ -50,6 +52,9 @@ double blas_dot(const int & N, const double * __restrict__ a, const int inca, co
 #endif /* UCA_USE_BLAS */
 
 /* -------------------------------------------------------------------------- */
+bool PreintKernel::linear_history = false;
+
+/* -------------------------------------------------------------------------- */
 PreintKernel::PreintKernel(const Kernel * kernel) :
     kernel(kernel) {
 }
@@ -77,6 +82,17 @@ void PreintKernel::preintegrate(double time_factor, double time_step) {
     double k_ii = this->kernel->at((i + 1) * time_step * time_factor); // k after i-th step
     this->values[i] = 0.5 * (k_i + k_ii) * time_step * time_factor;
     k_i = k_ii;
+  }
+
+  // piecewise-linear history: weights of u^{n+1-i} are the averages of the
+  // interval integrals on both sides (the last half interval is dropped)
+  if (linear_history) {
+    double prev = 0.0;
+    for (unsigned int i = 0; i < nb_integration_int; ++i) {
+      double cur = this->values[i];
+      this->values[i] = 0.5 * (prev + cur);
+      prev = cur;
+    }
   }
 
   // compute integral of kernel

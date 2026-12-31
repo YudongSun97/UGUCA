@@ -22,9 +22,25 @@
  *  with tau_static from HalfSpace::computeInternal(_quasi_dynamic) and
  *  eta = mu / (2 cs).
  *
- *  FD phases: Interface::advanceTimeStep(_dynamic) with the interface time
- *  step. When entering FD, HalfSpaceAdaptive fills the displacement history
- *  with the current value (steady state).
+ *  FD phases: fixed interface time step dt. When entering FD,
+ *  HalfSpaceAdaptive fills the displacement history with the current value
+ *  (steady state). Schemes (setFDScheme):
+ *    0  Interface::advanceTimeStep (forward-Euler displacement update, plus
+ *       uguca's own predictor-corrector if initPredictorCorrector(n > 0));
+ *       first order.
+ *    1  predictor-corrector without stress update: u* = u + v dt, friction
+ *       with the stress of step n and theta(V^n) -> v*, v = (v + v*)/2,
+ *       u^{n+1} = u + v dt; one convolution per step, first order.
+ *    2  predictor-corrector with predicted stress (Heun / trapezoidal):
+ *       u* = u + v dt, f* = f(u*), theta*(V^n), friction -> v*;
+ *       v = (v + v*)/2, u^{n+1} = u + v dt, f^{n+1} (corrected history),
+ *       theta^{n+1}(v); two convolutions per step, second order.
+ *       Requires PreintKernel::setLinearHistory(true) before
+ *       interface.init(): uguca's default convolution takes u constant over
+ *       each interval (first order), which would cap the accuracy.
+ *    Schemes 1 and 2 keep imposed slip rates at imposed nodes in the
+ *    predictor and need interface.initPredictorCorrector(1) and a
+ *    RateAndStateLaw constructed with predictor_corrector = true.
  *
  *  Switching: QD -> FD when max |V| >= V_on, FD -> QD when max |V| < V_off
  *  (max over frictional nodes).
@@ -106,6 +122,9 @@ public:
   /// time-dependent load: f(t) updates interface.getLoad() (called on all
   /// ranks before each evaluation at time t, and with t + dt before an FD step)
   void setLoadFunction(std::function<void(double)> f) { this->load_fn = f; }
+  /// FD time stepping scheme 0, 1 or 2 (see above); default 0
+  void setFDScheme(int scheme);
+  int getFDScheme() const { return this->fd_scheme; }
 
   /* ------------------------------------------------------------------------ */
   /* Methods                                                                  */
@@ -156,6 +175,8 @@ protected:
   void fdSlipRate(int i, double * v) const;
   void stepQD(double t_end);
   void stepFD();
+  void stepFDPredictorCorrector(bool update_stress);
+  void setImposedTopVelo(NodalField & v_top);
   void enterFD();
   void leaveFD();
   void mirrorField(std::vector<double> & f);
@@ -187,6 +208,7 @@ protected:
   double h_max = std::numeric_limits<double>::infinity();
   double slip_scale = -1.0;
   bool mirror = false;
+  int fd_scheme = 0;
 
   // state
   Mode mode = Mode::QuasiDynamic;

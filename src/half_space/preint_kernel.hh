@@ -12,6 +12,8 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: optional piecewise-linear displacement history in
+ * the convolution (setLinearHistory), second order in time.
  *
  * This file is part of uguca.
  *
@@ -73,6 +75,17 @@ public:
   // get entire integral of kernel
   double getIntegral() const { return this->integral; }
 
+  // Convolution weights. Default (false): the displacement is taken constant
+  // over each time interval, equal to its value at the later end,
+  //   sum_i u^{n+1-i} int_{i dt}^{(i+1) dt} K,
+  // which lags the response by dt/2 (first order in dt). With true, it is
+  // linear in time over each interval (average of both ends), second order:
+  //   w_0 = I_0 / 2,  w_i = (I_{i-1} + I_i) / 2.
+  // Global setting; must be set before the convolutions are preintegrated
+  // (Interface::init).
+  static void setLinearHistory(bool linear) { linear_history = linear; }
+  static bool isLinearHistory() { return linear_history; }
+
   /* ------------------------------------------------------------------------ */
   /* Class Members                                                            */
   /* ------------------------------------------------------------------------ */
@@ -84,6 +97,8 @@ protected:
 
   // full integral of kernel
   double integral;
+
+  static bool linear_history;
 };
 
 __END_UGUCA__

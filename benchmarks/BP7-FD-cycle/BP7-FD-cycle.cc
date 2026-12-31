@@ -15,8 +15,11 @@
  *  slip/stress profiles (8 files), rupture.dat (first event). Off-fault
  *  stations are not available (boundary integral method, no volume field).
  *
- *  FD stepping uses one predictor-corrector iteration by default (-c 1);
- *  -c 0 gives the plain forward-Euler displacement update.
+ *  FD time stepping (-c, see EarthquakeCycleSolver::setFDScheme):
+ *    0 forward Euler, 1 predictor-corrector without stress update (first
+ *    order), 2 predictor-corrector with predicted stress (second order),
+ *    3 uguca Interface predictor-corrector (first order; imposed nodes are
+ *    not held at Vp in its predictor; kept for comparison).
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
  * Modified by Yudong Sun: BP7-FD earthquake-cycle driver.
@@ -49,6 +52,7 @@
 #include <vector>
 
 #include "earthquake_cycle_solver.hh"
+#include "preint_kernel.hh"
 #include "material.hh"
 #include "rate_and_state_law.hh"
 #include "static_communicator_mpi.hh"
@@ -78,11 +82,10 @@ int main(int argc, char * argv[]) {
   double hmax_day = 7.0;  // max QD step (day)
   int version = 1;        // 1: Drs = 0.50 mm, 2: Drs = 0.53 mm
   bool slip_law = false;  // BP7-FD-S
-  // predictor-corrector iterations in FD (uguca Interface PC, 0 = forward Euler).
-  // 1 is nearly free and brings recurrence interval and coseismic slip close to
-  // the dt -> 0 limit (BP7 L=5120 dx=10: T 0.9690 yr vs 0.9778 yr with 0);
-  // the scheme is still first order, so peak slip rate stays ~5% low at f=0.3.
-  int n_pc = 1;
+  // FD scheme (see header). Event 1 at f=0.3 (N=128, dx=10): peak slip rate
+  // 0.703 (0), 0.717 (1), 0.752 m/s (2); 2 is within 0.4% of its dt -> 0
+  // limit and costs ~2x per FD step. bwang: 0.750 m/s.
+  int fd_scheme = 2;
   double fd_out = 0.01;   // FD station / global output interval (s)
   double fd_prof = 0.05;  // FD profile output interval (s)
   std::string out = "BP7-FD";
@@ -100,7 +103,7 @@ int main(int argc, char * argv[]) {
       case 'm': hmax_day = atof(optarg); break;
       case 'v': version = atoi(optarg); break;
       case 'S': slip_law = true; break;
-      case 'c': n_pc = atoi(optarg); break;
+      case 'c': fd_scheme = atoi(optarg); break;
       case 'p': fd_out = atof(optarg); break;
       case 'P': fd_prof = atof(optarg); break;
       case 'w': out = optarg; break;
@@ -109,9 +112,9 @@ int main(int argc, char * argv[]) {
           fprintf(stderr,
                   "%s [-N nodes/dir(%d)] [-d dx(%g)] [-T yr(%g)] [-r RelTol(%g)]\n"
                   "  [-o V_on(%g)] [-O V_off(%g)] [-f dt factor(%g)] [-m max QD step day(%g)]\n"
-                  "  [-v version 1|2 (%d)] [-S slip law] [-c n_pc(%d)] [-p FD station output s(%g)]\n"
+                  "  [-v version 1|2 (%d)] [-S slip law] [-c FD scheme 0-3 (%d)] [-p FD station output s(%g)]\n"
                   "  [-P FD profile output s(%g)] [-w out prefix]\n",
-                  argv[0], N, dx, tf_yr, rel_tol, V_on, V_off, tsf, hmax_day, version, n_pc, fd_out,
+                  argv[0], N, dx, tf_yr, rel_tol, V_on, V_off, tsf, hmax_day, version, fd_scheme, fd_out,
                   fd_prof);
         return -1;
     }
@@ -140,7 +143,7 @@ int main(int argc, char * argv[]) {
 
   auto evol = slip_law ? RateAndStateLaw::EvolutionLaw::SlipLaw
                        : RateAndStateLaw::EvolutionLaw::AgingLaw;
-  RateAndStateLaw law(mesh, a_max, b0, Drs, V0, f0, Drs / V_init, evol, n_pc > 0, 0.0, _x);
+  RateAndStateLaw law(mesh, a_max, b0, Drs, V0, f0, Drs / V_init, evol, fd_scheme > 0, 0.0, _x);
   law.setVectorialShear(true);
   Material mat(E, nu, rho);
   mat.readPrecomputedKernels();
@@ -205,7 +208,12 @@ int main(int argc, char * argv[]) {
 
   double dt_fd = tsf * interface.getStableTimeStep();
   interface.setTimeStep(dt_fd);
-  interface.initPredictorCorrector(n_pc);
+  if (fd_scheme < 0 || fd_scheme > 3) {
+    if (world_rank == 0) fprintf(stderr, "-c must be 0, 1, 2 or 3\n");
+    return -1;
+  }
+  interface.initPredictorCorrector(fd_scheme > 0 ? 1 : 0);
+  PreintKernel::setLinearHistory(fd_scheme == 2);
   law.init();
   interface.init(true);
 
@@ -222,6 +230,7 @@ int main(int argc, char * argv[]) {
   for (int i = 0; i < nn; ++i)
     if (!frictional[i]) solver.imposeSlipRate(i, V_p, 0.0);
   solver.setLoadFunction(loadFunction);
+  solver.setFDScheme(fd_scheme == 3 ? 0 : fd_scheme);
   solver.init(0.0);
 
   if (world_rank == 0) {
@@ -232,8 +241,8 @@ int main(int argc, char * argv[]) {
            sigma_n * a_max * std::asinh(Vnorm / (2 * V0) * std::exp((f0 + b0 * std::log(V0 / Vnorm)) / a_max)) / 1e6,
            nuc_nodes.size());
     printf("  QD: RK23 (FDRA control) RelTol=%g hmax=%g day\n", rel_tol, hmax_day);
-    printf("  FD: dt=%g s, n_pc=%d; QD->FD at Vmax>=%g, FD->QD at Vmax<%g; output every %g s (profiles %g s)\n",
-           dt_fd, n_pc, V_on, V_off, fd_out, fd_prof);
+    printf("  FD: dt=%g s, scheme=%d; QD->FD at Vmax>=%g, FD->QD at Vmax<%g; output every %g s (profiles %g s)\n",
+           dt_fd, fd_scheme, V_on, V_off, fd_out, fd_prof);
     fflush(stdout);
   }
 

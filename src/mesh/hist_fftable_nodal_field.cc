@@ -12,6 +12,8 @@
  *
  *
  * Copyright (C) 2021 ETH Zurich (David S. Kammer)
+ * Modified by Yudong Sun: changeCurrentValueOfHistory skips modes without
+ * history (as addCurrentValueToHistory does).
  *
  * This file is part of uguca.
  *
@@ -73,6 +75,9 @@ void HistFFTableNodalField::changeCurrentValueOfHistory(unsigned int change_coun
 
   // hist_storage and fd_storage have same size (by construction)
   for (size_t i = 0; i < this->hist_storage.size(); ++i) {
+    // no history is kept for this mode (cf. ModalLimitedHistory::addCurrentValue)
+    if (this->hist_storage[i].getSize() == 0)
+      continue;
     for (unsigned int j = 0; j < change_count; ++j)
       this->hist_storage[i].changeValueAtIndex(this->fd_storage[i], j);
   }
